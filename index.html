@@ -270,6 +270,11 @@ button { cursor: pointer; }
 .don-btn.rank { grid-template-columns: 34px minmax(0, 1fr) auto; }
 .sec-note { margin: -4px 0 10px; }
 .vid-note { margin: -16px 0 24px; }
+.segmented.mini { margin: 0 0 12px; }
+.segmented.mini button { padding: 6px 0; font-size: 14px; }
+.vid-row .vt .amt .usd { display: inline; margin: 0 0 0 5px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+.vid-row .vt .amt.has-usd { white-space: normal; }   /* 좁으면 달러만 다음 줄로 */
+.vid-row .vt .amt .krw { white-space: nowrap; }
 .vid-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 0 12px;
   width: calc(100% + 16px); margin: 0 -8px; padding: 9px 8px; min-height: 60px; border-radius: 10px; color: inherit; text-decoration: none; }
 .vid-row:active { background: var(--press); }
@@ -568,6 +573,10 @@ button { cursor: pointer; }
 
   <section aria-labelledby="vid-title" id="vid-sec" hidden>
     <div class="sec-head"><h3 id="vid-title">이 기간 영상별 수익 TOP 5</h3><span id="vid-rpm" class="legend num"></span></div>
+    <div class="segmented two mini vtype-seg" id="vid-type" role="tablist" aria-label="영상 종류">
+      <button type="button" role="tab" data-vtype="long" aria-selected="true">롱폼</button>
+      <button type="button" role="tab" data-vtype="shorts" aria-selected="false">쇼츠</button>
+    </div>
     <ol id="vid-list" class="dons"></ol>
     <p id="vid-msg" class="empty-note" hidden></p>
     <button id="vid-retry" class="secondary more-btn" type="button" hidden>다시 시도</button>
@@ -628,6 +637,10 @@ button { cursor: pointer; }
       <h2 id="vp-title">영상 순위</h2>
       <p id="vp-sub" class="note"></p>
     </section>
+    <div class="segmented two vtype-seg" id="vp-type" role="tablist" aria-label="영상 종류" hidden>
+      <button type="button" role="tab" data-vtype="long" aria-selected="true">롱폼</button>
+      <button type="button" role="tab" data-vtype="shorts" aria-selected="false">쇼츠</button>
+    </div>
     <div class="yt-all vp-sum" id="vp-sum" hidden>
       <div class="vp-sum-row"><span>누적 예상 수익</span><b id="vp-rev" class="num">0원</b><small id="vp-usd" class="usd usd-line num" hidden></small></div>
       <div class="vp-sum-row"><span>누적 조회수</span><b id="vp-views" class="num">0회</b></div>
@@ -752,9 +765,11 @@ button { cursor: pointer; }
   /* ───────── 설정 · 저장소 ───────── */
   var CFG = window.KETAKU_CONFIG || {};
   var TZ = 'Asia/Seoul';
-  var APP_VERSION = '2.1';
+  var APP_VERSION = '2.2';
   // pin은 예전 앱이 저장하던 값(열쇠로 바꾸면 지움). token = 서버가 준 이 기기 전용 열쇠
-  var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids', top: 'ketaku.top' };
+  var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids2', top: 'ketaku.top2' };
+  // 2.2부터 영상 목록·TOP 5에 종류(롱폼·쇼츠)와 달러가 들어가서, 예전에 받아 둔 것은 지움
+  try { localStorage.removeItem('ketaku.vids'); localStorage.removeItem('ketaku.top'); } catch (e) { /* 없어도 됨 */ }
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
   function save(k, v) {
@@ -791,7 +806,7 @@ button { cursor: pointer; }
     vidsFetch: 0,
     vpQuery: '',
     vpShown: 50,
-    settings: Object.assign({ toonMode: 'gross', fee: 0, donorSrc: 0, vidSort: 'rev' }, load(KEY.settings, true) || {})
+    settings: Object.assign({ toonMode: 'gross', fee: 0, donorSrc: 0, vidSort: 'rev', vidType: 'long' }, load(KEY.settings, true) || {})
   };
   if (['month', 'week', 'day'].indexOf(state.view) < 0) state.view = 'month';
   state.settings.donorSrc = state.settings.donorSrc === 1 ? 1 : 0; // 후원 명단 출처: 0 투네이션 · 1 유튜브 슈퍼챗
@@ -860,6 +875,20 @@ button { cursor: pointer; }
   function won(n) { return Math.round(n).toLocaleString('ko-KR') + '원'; }
   // 달러: 유튜브가 원래 계산하는 금액(유튜브 스튜디오의 달러 표시와 같음). 원화 금액 뒤 괄호로
   function usdText(n) { return '($' + (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')'; }
+  // 금액 칸: 원화 뒤에 달러(있을 때만)
+  function fillAmt(el, krw, usd) {
+    el.textContent = won(krw);
+    if (usd === null || usd === undefined) return;
+    el.textContent = '';
+    var k = document.createElement('span'); k.className = 'krw'; k.textContent = won(krw);
+    var u = document.createElement('small'); u.className = 'usd'; u.textContent = usdText(usd);
+    el.appendChild(k); el.appendChild(u);
+    el.classList.add('has-usd');
+  }
+  function amtLabel(krw, usd) { return won(krw) + (usd === null || usd === undefined ? '' : ' ' + usdText(usd)); }
+  // 영상 종류(롱폼·쇼츠) — TOP 5와 영상 순위가 같이 씀. 라이브 다시보기는 슈퍼챗이 섞여 순위에서 뺌
+  function vidType() { return state.settings.vidType === 'shorts' ? 'shorts' : 'long'; }
+  function vtypeName() { return vidType() === 'shorts' ? '쇼츠' : '롱폼'; }
   function setUsd(el, v) {
     el.hidden = v === null || v === undefined;
     el.textContent = el.hidden ? '' : usdText(v);
@@ -1391,6 +1420,7 @@ button { cursor: pointer; }
     state.vidCache = state.vidCache || {};
     var res = state.vidCache[ck];
     var list = $('vid-list'), msg = $('vid-msg'), note = $('vid-note'), rpm = $('vid-rpm');
+    syncVtype();
     list.textContent = ''; note.hidden = true; rpm.textContent = '';
     $('vid-retry').hidden = true;
     prefetchTop(view, VIEWS[view].prev(key));   // 이전 기간도 미리
@@ -1403,10 +1433,13 @@ button { cursor: pointer; }
     }
     if (!res.ok) { msg.textContent = res.message; msg.hidden = false; $('vid-retry').hidden = !res.retry; return; }
     if (res.pending) { msg.textContent = '이 기간은 유튜브가 아직 집계 전이에요.'; msg.hidden = false; return; }
-    if (!res.items || !res.items.length) { msg.textContent = '이 기간에 수익이 난 영상이 없어요.'; msg.hidden = false; return; }
-    msg.hidden = true;
     rpm.textContent = 'RPM ' + won(res.rpm);
-    res.items.forEach(function (v, i) {
+    var items = (vidType() === 'shorts' ? res.shorts : res.items) || [];
+    note.textContent = 'RPM은 조회수 1,000회당 수익이에요. 라이브 다시보기는 슈퍼챗이 섞여 있어 순위에서 뺐어요.' + (res.end && res.end < r[1] ? ' 유튜브는 ' + md(res.end) + '까지 반영된 기준이에요.' : '');
+    note.hidden = false;
+    if (!items.length) { msg.textContent = '이 기간에 수익이 난 ' + vtypeName() + ' 영상이 없어요.'; msg.hidden = false; return; }
+    msg.hidden = true;
+    items.forEach(function (v, i) {
       var li = document.createElement('li');
       var a = document.createElement('a');
       a.className = 'vid-row tr';
@@ -1414,15 +1447,13 @@ button { cursor: pointer; }
       var rk = document.createElement('span'); rk.className = 'rk num' + (i < 3 ? ' top' : ''); rk.textContent = String(i + 1);
       var vt = document.createElement('span'); vt.className = 'vt';
       var b = document.createElement('b'); b.textContent = v.title;
-      var amt = document.createElement('span'); amt.className = 'amt num'; amt.textContent = won(v.rev);
+      var amt = document.createElement('span'); amt.className = 'amt num'; fillAmt(amt, v.rev, v.usd);
       var sm = document.createElement('small'); sm.className = 'num'; sm.textContent = '조회수 ' + plain(v.views) + ' · RPM ' + won(v.rpm);
       vt.appendChild(b); vt.appendChild(amt); vt.appendChild(sm);
       a.appendChild(rk); a.appendChild(thumbEl(v.id)); a.appendChild(vt);
-      a.setAttribute('aria-label', (i + 1) + '위 ' + v.title + ', ' + won(v.rev) + ', 조회수 ' + plain(v.views));
+      a.setAttribute('aria-label', (i + 1) + '위 ' + v.title + ', ' + amtLabel(v.rev, v.usd) + ', 조회수 ' + plain(v.views));
       li.appendChild(a); list.appendChild(li);
     });
-    note.textContent = 'RPM은 조회수 1,000회당 수익이에요.' + (res.end && res.end < r[1] ? ' 유튜브는 ' + md(res.end) + '까지 반영된 기준이에요.' : '');
-    note.hidden = false;
   }
 
   // 기간별 TOP 5를 받아 기억(유튜브 반영일이 같으면 앱을 다시 열어도 바로 보여 줌). 동시에 3개까지
@@ -1944,18 +1975,18 @@ button { cursor: pointer; }
   }
   function vidSort() { return state.settings.vidSort === 'views' ? 'views' : 'rev'; }
   function sortedVids() {
-    var res = state.vids, key = vidSort();
+    var res = state.vids, key = vidSort(), type = vidType() === 'shorts' ? 1 : 0;
     if (!res || !res.rows) return [];
-    if (state.vpSorted && state.vpSorted.res === res && state.vpSorted.key === key) return state.vpSorted.list;
+    if (state.vpSorted && state.vpSorted.res === res && state.vpSorted.key === key && state.vpSorted.type === type) return state.vpSorted.list;
     var list = res.rows.map(function (r) {
       return { id: String(r[0] || ''), title: String(r[1] === null || r[1] === undefined ? '' : r[1]), pub: String(r[2] || ''), views: Number(r[3]) || 0, rev: Number(r[4]) || 0,
-        usd: r[5] === null || r[5] === undefined || r[5] === '' ? null : Number(r[5]) || 0 };
-    }).filter(function (v) { return v.id; });
+        usd: r[5] === null || r[5] === undefined || r[5] === '' ? null : Number(r[5]) || 0, type: Number(r[6]) || 0 };   // 종류: 0 롱폼 · 1 쇼츠 · 2 라이브
+    }).filter(function (v) { return v.id && v.type === type; });
     list.sort(key === 'views'
       ? function (a, b) { return b.views - a.views || b.rev - a.rev; }
       : function (a, b) { return b.rev - a.rev || b.views - a.views; });
     list.forEach(function (v, i) { v.rank = i + 1; }); // 검색해도 전체 순위를 그대로 보여 줌
-    state.vpSorted = { res: res, key: key, list: list };
+    state.vpSorted = { res: res, key: key, type: type, list: list };
     return list;
   }
   // 유튜브 썸네일(유튜브에 올라간 그대로). 못 불러오면 빈 칸에 재생 표시만 남김
@@ -1995,12 +2026,12 @@ button { cursor: pointer; }
     var vt = document.createElement('span'); vt.className = 'vt';
     var b = document.createElement('b'); b.textContent = v.title || '(제목 없음)';
     var amt = document.createElement('span'); amt.className = 'amt num';
-    amt.textContent = byViews ? plain(v.views) + '회' : won(v.rev);
+    if (byViews) amt.textContent = plain(v.views) + '회'; else fillAmt(amt, v.rev, v.usd);
     var sm = document.createElement('small'); sm.className = 'num';
-    sm.textContent = (v.pub ? dotDate(v.pub) + ' · ' : '') + (byViews ? '수익 ' + won(v.rev) : '조회수 ' + plain(v.views) + '회');
+    sm.textContent = (v.pub ? dotDate(v.pub) + ' · ' : '') + (byViews ? '수익 ' + amtLabel(v.rev, v.usd) : '조회수 ' + plain(v.views) + '회');
     vt.appendChild(b); vt.appendChild(amt); vt.appendChild(sm);
     a.appendChild(rk); a.appendChild(thumbEl(v.id)); a.appendChild(vt);
-    a.setAttribute('aria-label', v.rank + '위 ' + (v.title || '제목 없음') + ', 수익 ' + won(v.rev) + ', 조회수 ' + plain(v.views) + '회' + (v.pub ? ', ' + dotDate(v.pub) + ' 게시' : ''));
+    a.setAttribute('aria-label', v.rank + '위 ' + (v.title || '제목 없음') + ', 수익 ' + amtLabel(v.rev, v.usd) + ', 조회수 ' + plain(v.views) + '회' + (v.pub ? ', ' + dotDate(v.pub) + ' 게시' : ''));
     return a;
   }
   function renderVidPage() {
@@ -2013,9 +2044,10 @@ button { cursor: pointer; }
     $('vp-retry').hidden = true;
     list.textContent = '';
     more.hidden = true;
+    syncVtype();
     if (!has) {
-      $('vp-sub').textContent = '채널 개설 이후 올린 모든 영상의 누적 수익·조회수 순위예요.';
-      $('vp-sum').hidden = true; $('vp-sort').hidden = true; $('vp-search').hidden = true;
+      $('vp-sub').textContent = '채널 개설 이후 올린 롱폼·쇼츠의 누적 수익·조회수 순위예요.';
+      $('vp-type').hidden = true; $('vp-sum').hidden = true; $('vp-sort').hidden = true; $('vp-search').hidden = true;
       $('vp-note').textContent = '';
       msg.textContent = state.vidsLoading ? '영상 목록을 불러오는 중… 처음에는 조금 걸릴 수 있어요.' : state.vidsError || '';
       msg.hidden = !msg.textContent;
@@ -2028,7 +2060,8 @@ button { cursor: pointer; }
       tv += v.views; tr += v.rev;
       if (v.rev > 0) { if (v.usd === null) tuOk = false; else tu += v.usd; }
     });
-    $('vp-sub').textContent = (res.created ? '채널 개설(' + dotDate(res.created) + ') 이후 ' : '') + '올린 영상 ' + plain(all.length) + '개';
+    $('vp-sub').textContent = (res.created ? '채널 개설(' + dotDate(res.created) + ') 이후 ' : '') + '올린 ' + vtypeName() + ' ' + plain(all.length) + '개';
+    $('vp-type').hidden = false;
     $('vp-sum').hidden = !all.length; $('vp-sort').hidden = !all.length; $('vp-search').hidden = !all.length;
     $('vp-rev').textContent = won(tr);
     setUsd($('vp-usd'), tr > 0 && tuOk ? tu : null);
@@ -2045,9 +2078,10 @@ button { cursor: pointer; }
     var left = shown.length - state.vpShown;
     more.hidden = left <= 0;
     more.textContent = left > 50 ? '50개 더 보기 (남은 ' + plain(left) + '개)' : '남은 ' + plain(left) + '개 모두 보기';
-    msg.textContent = !all.length ? '아직 올린 영상이 없어요.' : !shown.length ? '“' + state.vpQuery.trim() + '” 제목의 영상이 없어요.' : '';
+    msg.textContent = !all.length ? '아직 올린 ' + vtypeName() + ' 영상이 없어요.' : !shown.length ? '“' + state.vpQuery.trim() + '” 제목의 영상이 없어요.' : '';
     msg.hidden = !msg.textContent;
-    $('vp-note').textContent = all.length ? '수익은 유튜브 스튜디오의 예상 수익을 영상별로 받은 값이라, 멤버십처럼 영상에 잡히지 않는 수익은 빠져 있어 채널 전체 수익과 조금 다를 수 있어요. 영상을 누르면 유튜브에서 열려요.' : '';
+    $('vp-note').textContent = '라이브 다시보기는 방송 중 슈퍼챗 수익이 영상 수익에 함께 잡혀서 순위에서 빼고, 롱폼·쇼츠만 따로 보여 줘요. ' +
+      (all.length ? '수익은 유튜브 스튜디오의 예상 수익을 영상별로 받은 값이라, 멤버십처럼 영상에 잡히지 않는 수익은 빠져 있어 채널 전체 수익과 조금 다를 수 있어요. 영상을 누르면 유튜브에서 열려요.' : '');
   }
   function loadVids(refresh) {
     if (state.vidsLoading) return state.vidsLoading;
@@ -2087,6 +2121,24 @@ button { cursor: pointer; }
       save(KEY.settings, state.settings);
       state.vpShown = 50;
       renderVidPage();
+    });
+  });
+  // 롱폼·쇼츠 버튼 (TOP 5와 영상 순위가 같이 바뀜)
+  function syncVtype() {
+    document.querySelectorAll('.vtype-seg [data-vtype]').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.getAttribute('data-vtype') === vidType()));
+    });
+  }
+  document.querySelectorAll('.vtype-seg [data-vtype]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = b.getAttribute('data-vtype') === 'shorts' ? 'shorts' : 'long';
+      if (t === vidType()) return;
+      state.settings.vidType = t;
+      save(KEY.settings, state.settings);
+      state.vpShown = 50;
+      syncVtype();
+      if (state.page === 'vid') renderVidPage();
+      else if (state.data) renderVideos(state.view, selectedKey());
     });
   });
   $('vp-q').addEventListener('input', function (e) {
@@ -2349,14 +2401,16 @@ button { cursor: pointer; }
       var end = extra.end > d.ytLatest ? d.ytLatest : extra.end;
       if (extra.start > end) return { ok: true, pending: true, items: [], start: extra.start, end: end };
       var days = dayDiff(extra.start, end) + 1;
-      var names = ['블랙컴뱃 V GAME 1화 총정리', '세계관 총정리 3부', '라이브 다시보기 하이라이트', '대회 리뷰 라이브', '쇼츠 모음'];
-      var rpms = [4200, 3600, 2900, 2300, 700];
-      var items = names.map(function (n, i) {
-        var views = Math.round((9000 - i * 1400) * days * (i === 4 ? 3 : 1));
-        return { id: 'demo' + i, title: n + ' (예시)', views: views, rev: Math.round(views * rpms[i] / 1000), rpm: rpms[i] };
-      }).sort(function (x, y) { return y.rev - x.rev; });
-      var tv = items.reduce(function (s, x) { return s + x.views; }, 0) * 1.6, tr = items.reduce(function (s, x) { return s + x.rev; }, 0) * 1.4;
-      return { ok: true, start: extra.start, end: end, items: items, views: Math.round(tv), revenue: Math.round(tr), rpm: Math.round(tr / tv * 1000) };
+      var mk = function (names, rpms, base, step, pre) {
+        return names.map(function (n, i) {
+          var views = Math.round((base - i * step) * days), rev = Math.round(views * rpms[i] / 1000);
+          return { id: pre + i, title: n + ' (예시)', views: views, rev: rev, usd: Math.round(rev / 1385 * 100) / 100, rpm: rpms[i] };
+        }).sort(function (x, y) { return y.rev - x.rev; });
+      };
+      var items = mk(['블랙컴뱃 V GAME 1화 총정리', '세계관 총정리 3부', '대회 직관 브이로그', '선수 인터뷰 풀버전', '경기 분석 2편'], [4200, 3600, 2900, 2600, 2300], 9000, 1300, 'demo');
+      var shorts = mk(['명장면 30초', '한 방 KO 모음', '계체량 비하인드', '입장곡 모음', '팬 인터뷰'], [420, 380, 330, 300, 260], 30000, 4500, 'demos');
+      var tv = items.concat(shorts).reduce(function (s, x) { return s + x.views; }, 0) * 1.6, tr = items.concat(shorts).reduce(function (s, x) { return s + x.rev; }, 0) * 1.5;
+      return { ok: true, start: extra.start, end: end, items: items, shorts: shorts, views: Math.round(tv), revenue: Math.round(tr), rpm: Math.round(tr / tv * 1000) };
     }
     if (action === 'allVideos') {
       var t0 = today(), created = addDays(t0, -720), rows = [], sd = 11;
@@ -2369,7 +2423,7 @@ button { cursor: pointer; }
         var age = Math.max(1, dayDiff(pub, t0));
         var views = Math.round((800 + rnd2() * 30000) * Math.min(1, age / 30) * (k[2] < 1000 ? 4 : 1));
         var rv = age <= 3 ? 0 : Math.round(views * k[2] * (0.6 + rnd2() * 0.8) / 1000);
-        rows.push(['demo-v' + i, k[0] + (Math.floor(i / 5) + 1) + k[1] + ' (예시)', pub, views, rv, Math.round(rv / 1385 * 100) / 100]);
+        rows.push(['demo-v' + i, k[0] + (Math.floor(i / 5) + 1) + k[1] + ' (예시)', pub, views, rv, Math.round(rv / 1385 * 100) / 100, i % 5 === 4 ? 1 : i % 5 >= 2 ? 2 : 0]);
       }
       rows.sort(function (x, y) { return y[4] - x[4] || y[3] - x[3]; });
       return { ok: true, at: t0 + ' 07:03', revEnd: (d && d.ytLatest) || addDays(t0, -2), created: created, rows: rows };
