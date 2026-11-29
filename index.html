@@ -406,6 +406,77 @@ button { cursor: pointer; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .fab-on .toast { bottom: calc(140px + var(--safe-b)); }
 
+/* ── PC·넓은 화면 (가로 1080px 이상): 왼쪽 메뉴 + 수익 화면 여러 단 ── */
+@media (min-width: 1080px) {
+  :root { --rail: 92px; }
+  .main { max-width: none; margin: 0 0 0 var(--rail); padding: 14px 40px 56px; }
+  .main > .topbar, .main > .banner, .main > #page-rev, .main > #page-vid { max-width: 1560px; margin-left: auto; margin-right: auto; }
+  .topbar { min-height: 64px; margin-bottom: 6px; }
+  .topbar h1 { font-size: 22px; }
+  .status-line { font-size: 13px; }
+  /* 아래 탭 → 왼쪽 세로 메뉴 */
+  .tabbar {
+    top: 0; bottom: 0; right: auto; width: var(--rail);
+    flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 6px;
+    padding: 88px 10px 16px; border-top: 0; border-right: 1px solid var(--hair);
+  }
+  .tabbar button { flex: none; max-width: none; padding: 12px 0 10px; border-radius: 14px; font-size: 12px; }
+  .tabbar button[aria-current="page"] { background: var(--press); }
+  /* 수익 화면: 왼쪽(합계·그래프·월별) | 가운데(TOP 5·후원 내역) | 오른쪽(순위) */
+  #page-rev.desk {
+    display: grid; align-items: start; column-gap: 28px;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "a src src" "a b c" "foot foot foot";
+    grid-template-rows: auto 1fr auto;   /* 왼쪽 단이 길어도 출처 버튼 아래가 벌어지지 않게 */
+  }
+  #page-rev.desk > .desk-a { grid-area: a; }
+  #page-rev.desk > .desk-b { grid-area: b; }
+  #page-rev.desk > .desk-c { grid-area: c; }
+  #page-rev.desk > #don-src { grid-area: src; margin: 10px 0 22px; }
+  #page-rev.desk > #foot { grid-area: foot; margin-top: 8px; }
+  .desk-col > section {
+    background: var(--raised); border: 1px solid var(--hair); border-radius: 18px;
+    padding: 18px 20px 4px; margin: 0 0 22px;
+  }
+  .desk-col > .hero { padding-bottom: 18px; }
+  .desk-col .chart { margin-bottom: 10px; }
+  .desk-col .yt-all { margin: 0 0 14px; padding: 0; border: 0; background: none; }
+  .desk-col .dons, .desk-col .list, .desk-col .entries { margin-bottom: 16px; }
+  .desk-col .more-btn { margin: -4px 0 16px; }
+  .desk-col .list + .more-btn { margin: -4px 0 16px; }
+  .desk-col .empty-note { margin-bottom: 16px; }
+  .desk-a .segmented { margin: 10px 0 22px; }
+  .total .n { font-size: 56px; }
+  .total .u { font-size: 26px; }
+  /* 영상 화면은 가운데 넓게 */
+  .main > #page-vid { max-width: 980px; }
+  /* 아래에서 올라오는 창 → 가운데 창 */
+  .sheet { align-items: center; padding: 24px; }
+  .sheet-panel {
+    max-height: min(88vh, 920px); border-radius: 18px; padding-bottom: 20px;
+    transform: translateY(16px) scale(0.98); opacity: 0; transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .sheet.open .sheet-panel { transform: none; opacity: 1; }
+  .sheet-top { cursor: default; }
+  .grabber { visibility: hidden; }
+  /* 투네이션 직접 기록 버튼은 위쪽 버튼 줄로 */
+  .top-actions { align-items: center; }
+  .top-actions .fab { position: static; box-shadow: none; padding: 9px 16px 9px 12px; font-size: 15px; margin-right: 8px; }
+  .toast, .fab-on .toast { bottom: 32px; left: calc(50% + var(--rail) / 2); }
+}
+/* 1080~1279px: 두 단 (순위는 가운데 단 아래로) */
+@media (min-width: 1080px) and (max-width: 1279px) {
+  #page-rev.desk { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "a src" "a b" "a c" "foot foot"; grid-template-rows: auto auto 1fr auto; }
+}
+/* 마우스로 쓰는 화면: 누를 수 있는 곳에 올리면 살짝 표시 */
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover, .nav-btn:hover:not(:disabled), .tabbar button:hover, .sheet-x:hover { background: var(--press); }
+  .row-btn:hover, .don-btn:hover, .vid-row:hover { background: var(--press); }
+  .segmented button:hover:not([aria-selected="true"]) { color: var(--ink); }
+  .chart .hit:hover { fill: var(--press); }
+  .icon-btn, .nav-btn, .tabbar button, .row-btn, .don-btn, .segmented button, .sheet-x { cursor: pointer; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
@@ -441,10 +512,10 @@ button { cursor: pointer; }
       <p id="status-line" class="status-line">불러오는 중</p>
     </div>
     <div class="top-actions">
-      <button id="btn-refresh" class="icon-btn" type="button" aria-label="새로고침">
+      <button id="btn-refresh" class="icon-btn" type="button" aria-label="새로고침" title="새로고침">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
       </button>
-      <button id="btn-settings" class="icon-btn" type="button" aria-label="설정">
+      <button id="btn-settings" class="icon-btn" type="button" aria-label="설정" title="설정">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
       </button>
     </div>
@@ -453,7 +524,7 @@ button { cursor: pointer; }
   <div id="banner" class="banner" role="status" hidden></div>
 
   <div id="page-rev">
-  <div class="segmented" role="tablist" aria-label="기간 단위">
+  <div class="segmented" id="view-seg" role="tablist" aria-label="기간 단위">
     <button type="button" role="tab" data-view="month" aria-selected="true">월별</button>
     <button type="button" role="tab" data-view="week" aria-selected="false">주별</button>
     <button type="button" role="tab" data-view="day" aria-selected="false">일별</button>
@@ -461,10 +532,10 @@ button { cursor: pointer; }
 
   <section class="hero" id="hero" aria-live="polite">
     <div class="period-row">
-      <button id="prev" class="nav-btn" type="button" aria-label="이전 기간"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="prev" class="nav-btn" type="button" aria-label="이전 기간" title="이전 기간 (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h2 id="period-label">—</h2>
       <span id="period-chip" class="chip" hidden>이번 달</span>
-      <button id="next" class="nav-btn" type="button" aria-label="다음 기간"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="next" class="nav-btn" type="button" aria-label="다음 기간" title="다음 기간 (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <p class="total" id="total"><span class="n">0</span><span class="u">원</span></p>
     <div class="tape-top">
@@ -482,7 +553,7 @@ button { cursor: pointer; }
     <p id="lag" class="note"></p>
   </section>
 
-  <section aria-labelledby="chart-title">
+  <section aria-labelledby="chart-title" id="chart-sec">
     <div class="sec-head">
       <h3 id="chart-title">최근 12개월</h3>
       <div class="legend" aria-hidden="true"><span class="corner"><i class="sw yt"></i>유튜브</span><span class="corner"><i class="sw toon"></i>투네이션</span></div>
@@ -543,7 +614,7 @@ button { cursor: pointer; }
     <button id="entries-more" class="secondary more-btn" type="button" hidden></button>
     <p id="entries-empty" class="empty-note" hidden>이 기간에 받은 투네이션 후원이 없어요.</p>
   </section>
-  <section aria-labelledby="list-title">
+  <section aria-labelledby="list-title" id="list-sec">
     <div class="sec-head"><h3 id="list-title">월별 기록</h3></div>
     <ol id="period-list" class="list"></ol>
     <button id="list-more" class="secondary more-btn" type="button" hidden></button>
@@ -681,7 +752,7 @@ button { cursor: pointer; }
   /* ───────── 설정 · 저장소 ───────── */
   var CFG = window.KETAKU_CONFIG || {};
   var TZ = 'Asia/Seoul';
-  var APP_VERSION = '2.0';
+  var APP_VERSION = '2.1';
   // pin은 예전 앱이 저장하던 값(열쇠로 바꾸면 지움). token = 서버가 준 이 기기 전용 열쇠
   var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids', top: 'ketaku.top' };
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -1067,7 +1138,8 @@ button { cursor: pointer; }
     var V = VIEWS[view], box = $('chart');
     var keys = chartKeys(view, key, cur);
     var sums = keys.map(function (k) { return periodSum(view, k); });
-    var W = Math.max(280, box.clientWidth || 360), PT = 24, PH = 150, XB = 24, LG = 40;
+    var W = Math.max(280, box.clientWidth || 360), PT = 24, XB = 24, LG = 40;
+    var PH = $('page-rev').classList.contains('desk') ? 210 : 150;   // PC 여러 단 화면에선 그래프를 조금 더 크게
     var H = PT + PH + XB, plotW = W - LG;
     var max = 0; sums.forEach(function (s) { if (s.total > max) max = s.total; });
     var sc = niceScale(max);
@@ -1788,6 +1860,51 @@ button { cursor: pointer; }
   }, 15 * 1000);
   var resizeTimer;
   window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+
+  /* ───────── PC·넓은 화면: 수익 화면을 여러 단으로 (휴대폰에선 원래 순서 그대로) ───────── */
+  var DESK = window.matchMedia ? window.matchMedia('(min-width: 1080px)') : { matches: false };
+  var REV_COLS = [
+    ['desk-a', ['view-seg', 'hero', 'chart-sec', 'list-sec']],
+    ['desk-b', ['vid-sec', 'don-sec', 'entries-sec']],
+    ['desk-c', ['yt-all-sec', 'rank-sec', 'all-sec']]
+  ];
+  var revOrder = Array.prototype.slice.call($('page-rev').children);   // 휴대폰 화면 순서 기억
+  var fabHome = $('fab').parentNode, fabNext = $('fab').nextSibling;
+  function arrangeRev() {
+    var pr = $('page-rev'), desk = !!DESK.matches;
+    if (desk === pr.classList.contains('desk')) return;
+    // 투네이션 직접 기록 버튼: PC에선 위쪽 버튼 줄, 휴대폰에선 오른쪽 아래 둥근 버튼
+    if (desk) document.querySelector('.top-actions').insertBefore($('fab'), $('btn-refresh'));
+    else fabHome.insertBefore($('fab'), fabNext);
+    if (desk) {
+      REV_COLS.forEach(function (c) {
+        var col = document.createElement('div');
+        col.className = 'desk-col ' + c[0];
+        c[1].forEach(function (id) { col.appendChild($(id)); });
+        pr.appendChild(col);
+      });
+    } else {
+      revOrder.forEach(function (el) { pr.appendChild(el); });
+      Array.prototype.slice.call(pr.querySelectorAll('.desk-col')).forEach(function (c) { pr.removeChild(c); });
+    }
+    pr.classList.toggle('desk', desk);
+  }
+  arrangeRev();
+  function onDeskChange() { arrangeRev(); render(); }
+  if (DESK.addEventListener) DESK.addEventListener('change', onDeskChange);
+  else if (DESK.addListener) DESK.addListener(onDeskChange);
+
+  // 키보드: ← → 로 이전·다음 기간 (글자를 쓰는 중이거나 창이 떠 있을 땐 그대로)
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if ($('main').hidden || state.page !== 'rev') return;
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], .chart')) return;
+    if (document.querySelector('.sheet:not([hidden])')) return;
+    var b = $(e.key === 'ArrowLeft' ? 'prev' : 'next');
+    if (!b.disabled) { e.preventDefault(); b.click(); }
+  });
 
   /* ───────── 아래 탭: 수익 / 영상 순위 ───────── */
   function syncSpin() { $('btn-refresh').classList.toggle('spinning', !!(state.busy || (state.vidsLoading && state.page === 'vid'))); }
