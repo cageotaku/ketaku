@@ -254,7 +254,7 @@ button { cursor: pointer; }
 .dons { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--hair); }
 .dons li { border-bottom: 1px solid var(--hair); }
 /* 순위 페이지 넘기기 (10명씩) */
-.pager { display: flex; align-items: center; justify-content: center; gap: 4px; margin: -12px 0 12px; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 4px; margin: -12px 0 26px; }
 .pager[hidden] { display: none; }
 .pager button { min-width: 40px; height: 40px; padding: 0 6px; border: 1px solid transparent; border-radius: 10px; background: transparent;
   font-size: 15px; font-weight: 600; color: var(--ink-2); display: grid; place-items: center; }
@@ -456,7 +456,7 @@ button { cursor: pointer; }
   .desk-col .chart { margin-bottom: 10px; }
   .desk-col .yt-all { margin: 0 0 14px; padding: 0; border: 0; background: none; }
   .desk-col .dons, .desk-col .list, .desk-col .entries { margin-bottom: 16px; }
-  .desk-col .pager { margin: -4px 0 12px; }
+  .desk-col .pager { margin: -4px 0 18px; }
   .desk-col .pager:not([hidden]) + .more-btn { margin-top: 0; }
   .desk-col .more-btn { margin: -4px 0 16px; }
   .desk-col .list + .more-btn { margin: -4px 0 16px; }
@@ -599,6 +599,7 @@ button { cursor: pointer; }
   <section aria-labelledby="don-title" id="don-sec" hidden>
     <div class="sec-head"><h3 id="don-title">이 기간 후원 내역</h3><span id="don-count" class="legend num"></span></div>
     <ul id="don-list" class="dons"></ul>
+    <nav class="pager" id="don-pager" aria-label="후원 내역 페이지" hidden></nav>
     <button id="don-more" class="secondary more-btn" type="button" hidden></button>
     <p id="don-empty" class="empty-note" hidden>이 기간에 받은 후원이 없어요.</p>
   </section>
@@ -766,6 +767,7 @@ button { cursor: pointer; }
     </div>
     <h3 class="sub">후원 기록</h3>
     <ul id="donor-list" class="dons"></ul>
+    <nav class="pager" id="donor-pager" aria-label="상세 내역 페이지" hidden></nav>
     <button id="donor-more" class="secondary more-btn" type="button" hidden></button>
     <button type="button" class="primary" data-close>닫기</button>
   </div>
@@ -780,7 +782,7 @@ button { cursor: pointer; }
   /* ───────── 설정 · 저장소 ───────── */
   var CFG = window.KETAKU_CONFIG || {};
   var TZ = 'Asia/Seoul';
-  var APP_VERSION = '2.3';
+  var APP_VERSION = '2.4';
   // pin은 예전 앱이 저장하던 값(열쇠로 바꾸면 지움). token = 서버가 준 이 기기 전용 열쇠
   var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids2', top: 'ketaku.top2' };
   // 2.2부터 영상 목록·TOP 5에 종류(롱폼·쇼츠)와 달러가 들어가서, 예전에 받아 둔 것은 지움
@@ -1337,9 +1339,9 @@ button { cursor: pointer; }
     return b;
   }
 
-  // 목록 채우기. opts.pageSize가 있으면(순위) '모두 보기'를 아래로 길게 펼치지 않고 그만큼씩 페이지로 넘김.
-  // 처음 보여 주는 수가 한 페이지 이상이면(역대 순위) 처음부터 페이지 넘기기
-  var RANK_PAGE = 10;
+  // 목록 채우기. opts.pageSize가 있으면(후원 내역·순위) '모두 보기'로 길게 펼치지 않고 그만큼씩 페이지로 넘김.
+  // 처음 보여 주는 수가 한 페이지 이상이면 '모두 보기' 버튼 없이 처음부터 페이지 넘기기
+  var LIST_PAGE = 10;
   state.pageOf = {};
   function fillList(ul, more, items, limit, expandKey, build, rerender, opts) {
     opts = opts || {};
@@ -1393,6 +1395,12 @@ button { cursor: pointer; }
   }
   // 페이지를 넘겼는데 목록 머리가 화면 위로 지나가 있으면 머리가 보이게 올려 줌
   function keepInView(el) {
+    var panel = el.closest('.sheet-panel');
+    if (panel) {   // 아래에서 올라오는 창 안: 맨 위 손잡이 줄 아래로 목록 머리가 보이게
+      var off = el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 52;
+      if (off < 0) panel.scrollBy({ top: off, behavior: smooth() });
+      return;
+    }
     var sec = el.closest('section') || el;
     var top = sec.getBoundingClientRect().top;
     if (top < 0) window.scrollBy({ top: top - 8, behavior: smooth() });
@@ -1422,9 +1430,9 @@ button { cursor: pointer; }
     $('don-count').textContent = list.length ? list.length + '건 · ' + won(sum) : '';
     $('don-empty').hidden = list.length > 0;
     $('don-empty').textContent = SRC_TEXT[src].none;
-    fillList($('don-list'), $('don-more'), list, 5, 'don:' + src + ':' + view + ':' + key, function (x) {
+    fillList($('don-list'), $('don-more'), list, LIST_PAGE, 'don:' + src + ':' + view + ':' + key, function (x) {
       return donationButton(x);
-    }, function () { renderDonations(view, key); });
+    }, function () { renderDonations(view, key); }, { pageSize: LIST_PAGE, pager: $('don-pager') });
   }
 
   function rankButton(g, i) {
@@ -1470,8 +1478,8 @@ button { cursor: pointer; }
     var groups = groupDonors(src, r[0], r[1]);
     $('rank-count').textContent = groups.length ? groups.length + '명' : '';
     $('rank-empty').hidden = groups.length > 0;
-    fillList($('rank-list'), $('rank-more'), groups, 5, 'rank:' + src + ':' + view + ':' + key, rankButton,
-      function () { renderRanking(view, key); }, { pageSize: RANK_PAGE, pager: $('rank-pager') });
+    fillList($('rank-list'), $('rank-more'), groups, LIST_PAGE, 'rank:' + src + ':' + view + ':' + key, rankButton,
+      function () { renderRanking(view, key); }, { pageSize: LIST_PAGE, pager: $('rank-pager') });
   }
 
   // 영상별 수익 TOP 5 · RPM (유튜브 탭). 서버에서 기간별로 받아 기억해 둠
@@ -1640,8 +1648,8 @@ button { cursor: pointer; }
     var empty = $('all-empty');
     empty.hidden = list.length > 0;
     empty.textContent = q ? '“' + state.donorQuery.trim() + '” 닉네임으로 후원한 기록이 없어요.' : SRC_TEXT[src].allNone;
-    fillList($('all-list'), $('all-more'), list, RANK_PAGE, 'rank:all:' + src + (q ? ':q:' + q : ''), rankButton, renderAllTime,
-      { pageSize: RANK_PAGE, pager: $('all-pager') });
+    fillList($('all-list'), $('all-more'), list, LIST_PAGE, 'rank:all:' + src + (q ? ':q:' + q : ''), rankButton, renderAllTime,
+      { pageSize: LIST_PAGE, pager: $('all-pager') });
   }
 
   function openDonor(k) {
@@ -1656,11 +1664,11 @@ button { cursor: pointer; }
     $('donor-first').textContent = g.first.slice(0, 10).replace(/-/g, '.');
     $('donor-last').textContent = g.last.slice(0, 10).replace(/-/g, '.');
     var mine = state.idx.dons.filter(function (x) { return x.k === k; });
-    var own = { expanded: null };   // 상세 창만의 '모두 보기' 상태 — 뒤에 펼쳐 둔 순위 페이지는 그대로
+    delete state.pageOf['donor:' + k];   // 열 때마다 1페이지부터 (뒤에서 보던 순위 페이지는 그대로)
     var draw = function () {
-      fillList($('donor-list'), $('donor-more'), mine, 10, 'donor:' + k, function (x) {
+      fillList($('donor-list'), $('donor-more'), mine, LIST_PAGE, 'donor:' + k, function (x) {
         return donationButton(x, { noOpen: true, withYear: true });
-      }, draw, { st: own });
+      }, draw, { pageSize: LIST_PAGE, pager: $('donor-pager') });
     };
     draw();
     openSheet('sheet-donor');
