@@ -277,6 +277,9 @@ button { cursor: pointer; }
 .don-btn .amt { font-size: 15px; font-weight: 700; text-align: right; line-height: 1.3; white-space: nowrap; }
 .don-btn .amt small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-3); }
 .don-btn.rank { grid-template-columns: 34px minmax(0, 1fr) auto; }
+/* 날짜별 후원 줄: 누르면 그날 후원 목록 창 */
+.don-btn.day { grid-template-columns: 46px minmax(0, 1fr) auto 14px; }
+.don-btn .chev { width: 14px; height: 14px; stroke: var(--ink-3); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .sec-note { margin: -4px 0 10px; }
 .vid-note { margin: -16px 0 24px; }
 .segmented.mini { margin: 0 0 12px; }
@@ -753,6 +756,26 @@ button { cursor: pointer; }
   </div>
 </div>
 
+<div id="sheet-day" class="sheet" role="dialog" aria-modal="true" aria-labelledby="day-title" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="sheet-top"><div class="grabber"></div><button type="button" class="sheet-x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h2 id="day-title">—</h2>
+    <p id="day-sub" class="aka"></p>
+    <div class="donor-stats">
+      <div><span class="k">합계</span><b id="day-total" class="num">0원</b></div>
+      <div><span class="k">건수</span><b id="day-count" class="num">0건</b></div>
+      <div><span class="k">후원한 사람</span><b id="day-people" class="num">0명</b></div>
+      <div><span class="k">시간</span><b id="day-time" class="num">—</b></div>
+    </div>
+    <h3 class="sub">후원 목록</h3>
+    <ul id="day-list" class="dons"></ul>
+    <nav class="pager" id="day-pager" aria-label="그날 후원 목록 페이지" hidden></nav>
+    <button id="day-more" class="secondary more-btn" type="button" hidden></button>
+    <button type="button" class="primary" data-close>닫기</button>
+  </div>
+</div>
+
 <div id="sheet-donor" class="sheet" role="dialog" aria-modal="true" aria-labelledby="donor-title" hidden>
   <div class="sheet-backdrop" data-close></div>
   <div class="sheet-panel">
@@ -782,7 +805,7 @@ button { cursor: pointer; }
   /* ───────── 설정 · 저장소 ───────── */
   var CFG = window.KETAKU_CONFIG || {};
   var TZ = 'Asia/Seoul';
-  var APP_VERSION = '2.4';
+  var APP_VERSION = '2.5';
   // pin은 예전 앱이 저장하던 값(열쇠로 바꾸면 지움). token = 서버가 준 이 기기 전용 열쇠
   var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids2', top: 'ketaku.top2' };
   // 2.2부터 영상 목록·TOP 5에 종류(롱폼·쇼츠)와 달러가 들어가서, 예전에 받아 둔 것은 지움
@@ -1323,8 +1346,11 @@ button { cursor: pointer; }
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'don-btn';
     var w = document.createElement('span'); w.className = 'w num';
-    w.textContent = opts.withYear && x.d.slice(0, 4) !== today().slice(0, 4) ? x.d.slice(2, 4) + '/' + mdShort(x.d) : mdShort(x.d);
-    var tm = document.createElement('small'); tm.textContent = x.t.slice(11, 16); w.appendChild(tm);
+    if (opts.timeOnly) w.textContent = x.t.slice(11, 16);   // 그날 목록 창: 날짜는 제목에 있으니 시각만
+    else {
+      w.textContent = opts.withYear && x.d.slice(0, 4) !== today().slice(0, 4) ? x.d.slice(2, 4) + '/' + mdShort(x.d) : mdShort(x.d);
+      var tm = document.createElement('small'); tm.textContent = x.t.slice(11, 16); w.appendChild(tm);
+    }
     var who = document.createElement('span'); who.className = 'who';
     var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = x.n;
     var src = document.createElement('span'); src.className = 'src'; src.innerHTML = srcSwatch(x.s);
@@ -1430,9 +1456,69 @@ button { cursor: pointer; }
     $('don-count').textContent = list.length ? list.length + '건 · ' + won(sum) : '';
     $('don-empty').hidden = list.length > 0;
     $('don-empty').textContent = SRC_TEXT[src].none;
-    fillList($('don-list'), $('don-more'), list, LIST_PAGE, 'don:' + src + ':' + view + ':' + key, function (x) {
-      return donationButton(x);
-    }, function () { renderDonations(view, key); }, { pageSize: LIST_PAGE, pager: $('don-pager') });
+    var rerender = function () { renderDonations(view, key); };
+    if (view === 'day') {   // 하루만 보는 화면은 그날 후원을 바로
+      fillList($('don-list'), $('don-more'), list, LIST_PAGE, 'don:' + src + ':' + view + ':' + key, function (x) {
+        return donationButton(x);
+      }, rerender, { pageSize: LIST_PAGE, pager: $('don-pager') });
+      return;
+    }
+    // 월별·주별은 날짜별로 묶어서 (최근 날짜부터). 날짜를 누르면 그날 후원 목록 창
+    fillList($('don-list'), $('don-more'), groupByDay(list), LIST_PAGE, 'donday:' + src + ':' + view + ':' + key, function (g) {
+      return dayButton(g, src);
+    }, rerender, { pageSize: LIST_PAGE, pager: $('don-pager') });
+  }
+
+  // 후원 내역을 날짜별로 묶음: [{d, list, sum, people, first, last}] (최근 날짜부터, 안의 목록은 최신순 그대로)
+  function groupByDay(list) {
+    var by = {}, out = [];
+    list.forEach(function (x) {
+      var g = by[x.d];
+      if (!g) { g = by[x.d] = { d: x.d, list: [], sum: 0, who: {}, first: '', last: '' }; out.push(g); }
+      var t = x.t.slice(11, 16);
+      g.list.push(x); g.sum += x.a; g.who[x.k || x.n] = true;
+      if (!g.first || t < g.first) g.first = t;
+      if (!g.last || t > g.last) g.last = t;
+    });
+    out.forEach(function (g) { g.people = Object.keys(g.who).length; });
+    return out.sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : 0; });
+  }
+  function timeSpan(g) { return g.first === g.last ? g.first : g.first + '~' + g.last; }
+  function dayButton(g, src) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'don-btn day';
+    var w = document.createElement('span'); w.className = 'w num'; w.textContent = mdShort(g.d);
+    var dw = document.createElement('small'); dw.textContent = DOW[parse(g.d).getUTCDay()] + '요일'; w.appendChild(dw);
+    var who = document.createElement('span'); who.className = 'who';
+    var nm = document.createElement('span'); nm.className = 'nm num'; nm.textContent = g.list.length + '건 · ' + g.people + '명';
+    var sub = document.createElement('span'); sub.className = 'src num'; sub.innerHTML = srcSwatch(src);
+    sub.appendChild(document.createTextNode(timeSpan(g)));
+    who.appendChild(nm); who.appendChild(sub);
+    var amt = document.createElement('span'); amt.className = 'amt num'; amt.textContent = won(g.sum);
+    var ch = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ch.setAttribute('viewBox', '0 0 24 24'); ch.setAttribute('class', 'chev'); ch.setAttribute('aria-hidden', 'true');
+    ch.innerHTML = '<path d="M9 5l7 7-7 7"/>';
+    b.appendChild(w); b.appendChild(who); b.appendChild(amt); b.appendChild(ch);
+    b.setAttribute('aria-label', md(g.d) + ' ' + DOW[parse(g.d).getUTCDay()] + '요일, ' + g.list.length + '건, ' + g.people + '명, ' + won(g.sum) + ', 그날 후원 목록 열기');
+    b.addEventListener('click', function () { openDay(g, src); });
+    return b;
+  }
+  // 그날 후원 목록 창. 줄을 누르면 그 후원자 상세가 위에 겹쳐 열리고, 닫으면 다시 이 창
+  function openDay(g, src) {
+    $('day-title').textContent = md(g.d) + ' (' + DOW[parse(g.d).getUTCDay()] + ')';
+    $('day-sub').textContent = src === 1 ? '유튜브 슈퍼챗' : '투네이션 후원';
+    $('day-total').textContent = won(g.sum);
+    $('day-count').textContent = g.list.length + '건';
+    $('day-people').textContent = g.people + '명';
+    $('day-time').textContent = timeSpan(g);
+    var key = 'day:' + src + ':' + g.d;
+    delete state.pageOf[key];   // 열 때마다 1페이지부터
+    var draw = function () {
+      fillList($('day-list'), $('day-more'), g.list, LIST_PAGE, key, function (x) { return donationButton(x, { timeOnly: true }); }, draw,
+        { pageSize: LIST_PAGE, pager: $('day-pager') });
+    };
+    draw();
+    openSheet('sheet-day');
   }
 
   function rankButton(g, i) {
