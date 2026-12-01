@@ -31,6 +31,7 @@
   --base: #c4cbd4;
   --yt: #d8323c;
   --toon: #2a68d4;
+  --bank: #15925a;
   --on-toon: #ffffff;
   --press: rgba(21, 24, 29, 0.06);
   --scrim: rgba(10, 12, 16, 0.38);
@@ -50,6 +51,7 @@
     --base: #3a404a;
     --yt: #ef5b63;
     --toon: #5a92f2;
+    --bank: #3dbb7c;
     --on-toon: #0b1220;
     --press: rgba(238, 241, 245, 0.08);
     --scrim: rgba(0, 0, 0, 0.55);
@@ -150,6 +152,7 @@ button { cursor: pointer; }
 .segmented button { border: 1px solid transparent; background: transparent; border-radius: 9px; padding: 8px 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
 .segmented button[aria-selected="true"] { background: var(--raised); color: var(--ink); border-color: var(--hair); }
 .segmented.two { grid-template-columns: repeat(2, 1fr); margin: 0 0 18px; }
+.segmented.two.three { grid-template-columns: repeat(3, 1fr); }
 
 /* 히어로: 선택한 기간의 합계 */
 .hero { margin-bottom: 30px; }
@@ -172,6 +175,7 @@ button { cursor: pointer; }
 .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
 .sw.yt { background: var(--yt); }
 .sw.toon { background: var(--toon); }
+.sw.bank { background: var(--bank); }
 .sw.yt.soft { opacity: 0.45; }
 .yt-all { margin: 0 0 24px; padding: 14px 16px 12px; border: 1px solid var(--hair); border-radius: 14px; background: var(--raised); }
 .yt-all-total { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
@@ -189,6 +193,23 @@ button { cursor: pointer; }
 .tape-bar .seg.toon { background: var(--toon); border-radius: 0 5px 5px 0; }
 .tape-bar .seg.solo { border-radius: 5px; }
 .tape-bar.empty { background: var(--press); border-radius: 5px; }
+/* 계좌 후원이 있으면 세 칸: 유튜브(왼쪽) · 투네이션(가운데) · 계좌(오른쪽) */
+.tape-bar .seg.bank { background: var(--bank); }
+.hero.three .tape-bar { border-radius: 5px; overflow: hidden; }
+.hero.three .tape-bar .seg { border-radius: 0; }
+.hero.three .tape-bottom > :nth-child(2) { text-align: center; }
+.hero.three .tape-bottom > :nth-child(3) { text-align: right; }
+.hero.three #toon-corner { flex-direction: row-reverse; }
+@media (max-width: 380px) {   /* 좁은 화면: 세 칸 글자가 한 줄에 들어가게 */
+  .hero.three .tape-top { font-size: 12.5px; gap: 6px; }
+  .hero.three .tape-top b { margin: 0 2px; }
+  .hero.three .corner { gap: 4px; }
+  .hero.three .tape-bottom { font-size: 14.5px; gap: 8px; }
+  .legend.three { gap: 8px; font-size: 12px; }
+  .legend.three .corner { gap: 4px; }
+}
+.hero.three #yt-usd { display: block; margin: 1px 0 0; }
+.hero.three #yt-usd[hidden] { display: none; }
 .tape-bottom { margin-top: 8px; font-size: 16px; font-weight: 600; }
 .context { margin: 16px 0 0; font-size: 14px; color: var(--ink-2); white-space: pre-line; }
 .note { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
@@ -212,6 +233,7 @@ button { cursor: pointer; }
 .chart .hit:focus-visible { fill: var(--press); stroke: var(--toon); stroke-width: 2; }
 .chart .yt { fill: var(--yt); }
 .chart .toon { fill: var(--toon); }
+.chart .bank { fill: var(--bank); }
 .tip {
   position: absolute; pointer-events: none; z-index: 2;
   background: var(--raised); border: 1px solid var(--hair); border-radius: 10px;
@@ -232,7 +254,7 @@ button { cursor: pointer; }
 .row-btn[aria-current="true"] { background: var(--press); }
 .row-btn .lbl { font-size: 15px; font-weight: 600; }
 .row-btn .tot { font-size: 15px; font-weight: 700; text-align: right; }
-.row-btn .split { grid-column: 1 / -1; display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); }
+.row-btn .split { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; color: var(--ink-2); }
 .row-btn .split span { display: inline-flex; align-items: center; gap: 5px; }
 .row-btn .split .sw { width: 8px; height: 8px; border-radius: 2px; }
 .pending { color: var(--ink-3); }
@@ -561,14 +583,16 @@ button { cursor: pointer; }
     <p class="total" id="total"><span class="n">0</span><span class="u">원</span></p>
     <div class="tape-top">
       <span class="corner"><i class="sw yt"></i>유튜브<b id="yt-pct">0%</b></span>
-      <span class="corner"><b id="toon-pct">0%</b>투네이션<i class="sw toon"></i></span>
+      <span class="corner" id="toon-corner"><b id="toon-pct">0%</b>투네이션<i class="sw toon"></i></span>
+      <span class="corner" id="bank-corner" hidden><b id="bank-pct">0%</b>계좌<i class="sw bank"></i></span>
     </div>
     <div class="tape-bar" id="tape" role="img" aria-label="">
-      <span class="seg yt" id="seg-yt"></span><span class="seg toon" id="seg-toon"></span>
+      <span class="seg yt" id="seg-yt"></span><span class="seg toon" id="seg-toon"></span><span class="seg bank" id="seg-bank" hidden></span>
     </div>
     <div class="tape-bottom">
       <span class="num"><span id="yt-val">0원</span><small id="yt-usd" class="usd" hidden></small></span>
       <span id="toon-val" class="num">0원</span>
+      <span id="bank-val" class="num" hidden>0원</span>
     </div>
     <p id="context" class="context"></p>
     <p id="lag" class="note"></p>
@@ -577,7 +601,7 @@ button { cursor: pointer; }
   <section aria-labelledby="chart-title" id="chart-sec">
     <div class="sec-head">
       <h3 id="chart-title">최근 12개월</h3>
-      <div class="legend" aria-hidden="true"><span class="corner"><i class="sw yt"></i>유튜브</span><span class="corner"><i class="sw toon"></i>투네이션</span></div>
+      <div class="legend" aria-hidden="true"><span class="corner"><i class="sw yt"></i>유튜브</span><span class="corner"><i class="sw toon"></i>투네이션</span><span class="corner" id="legend-bank" hidden><i class="sw bank"></i>계좌</span></div>
     </div>
     <div id="chart" class="chart"></div>
   </section>
@@ -585,6 +609,7 @@ button { cursor: pointer; }
   <div class="segmented two" id="don-src" role="tablist" aria-label="후원 출처" hidden>
     <button type="button" role="tab" data-src="0" aria-selected="true">투네이션</button>
     <button type="button" role="tab" data-src="1" aria-selected="false">유튜브</button>
+    <button type="button" role="tab" data-src="2" aria-selected="false" hidden>계좌</button>
   </div>
 
   <section aria-labelledby="vid-title" id="vid-sec" hidden>
@@ -805,7 +830,7 @@ button { cursor: pointer; }
   /* ───────── 설정 · 저장소 ───────── */
   var CFG = window.KETAKU_CONFIG || {};
   var TZ = 'Asia/Seoul';
-  var APP_VERSION = '2.5';
+  var APP_VERSION = '2.6';
   // pin은 예전 앱이 저장하던 값(열쇠로 바꾸면 지움). token = 서버가 준 이 기기 전용 열쇠
   var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids2', top: 'ketaku.top2' };
   // 2.2부터 영상 목록·TOP 5에 종류(롱폼·쇼츠)와 달러가 들어가서, 예전에 받아 둔 것은 지움
@@ -849,7 +874,7 @@ button { cursor: pointer; }
     settings: Object.assign({ toonMode: 'gross', fee: 0, donorSrc: 0, vidSort: 'rev', vidType: 'long' }, load(KEY.settings, true) || {})
   };
   if (['month', 'week', 'day'].indexOf(state.view) < 0) state.view = 'month';
-  state.settings.donorSrc = state.settings.donorSrc === 1 ? 1 : 0; // 후원 명단 출처: 0 투네이션 · 1 유튜브 슈퍼챗
+  state.settings.donorSrc = [0, 1, 2].indexOf(state.settings.donorSrc) >= 0 ? state.settings.donorSrc : 0; // 후원 명단 출처: 0 투네이션 · 1 유튜브 슈퍼챗 · 2 계좌
 
   /* ───────── 날짜 도구 (한국 시간 기준, 문자열 YYYY-MM-DD) ───────── */
   function pad(n) { n = String(n); return n.length < 2 ? '0' + n : n; }
@@ -976,7 +1001,7 @@ button { cursor: pointer; }
       (toon[t.d] = toon[t.d] || []).push(t);
       if (!first || t.d < first) first = t.d;
     });
-    // 후원 내역 [시각, 출처(0 투네이션·1 슈퍼챗), 닉네임, 금액, 원래 금액, 후원자, 종류] → 최신순
+    // 후원 내역 [시각, 출처(0 투네이션·1 슈퍼챗·2 계좌), 닉네임, 금액, 원래 금액, 후원자, 종류(계좌는 메모)] → 최신순
     var dons = (data.don || []).map(function (r) {
       var n = String(r[2] === undefined || r[2] === null ? '' : r[2]) || '익명';
       return { t: String(r[0]), d: String(r[0]).slice(0, 10), s: Number(r[1]) || 0, n: n, a: Number(r[3]) || 0, o: r[4] || '', k: r[5] || ('N:' + n), ty: String(r[6] || '') };
@@ -991,24 +1016,28 @@ button { cursor: pointer; }
       if (x.t > g.last) g.last = x.t;
       g.src[x.s] = true;
     });
+    // 계좌 후원은 '후원 내역'에만 있어서 여기서 날짜별 합계를 만듦 (수익 합계에 유튜브·투네이션과 함께 더함)
+    var bank = {}, hasBank = false;
+    dons.forEach(function (x) { if (x.s === 2) { bank[x.d] = (bank[x.d] || 0) + x.a; hasBank = true; } });
     first = first || today();
     if (first < SHOW_FROM) first = SHOW_FROM;
-    return { yt: yt, ytAd: ytAd, ytUsd: ytUsd, toon: toon, first: first, ytLatest: data.ytLatest || '', dons: dons, donors: donors, hasDon: dons.length > 0 };
+    return { yt: yt, ytAd: ytAd, ytUsd: ytUsd, toon: toon, bank: bank, hasBank: hasBank, first: first, ytLatest: data.ytLatest || '', dons: dons, donors: donors, hasDon: dons.length > 0 };
   }
   function toonFactor() {
     var f = Number(state.settings.fee) || 0;
     return state.settings.toonMode === 'net' ? Math.max(0, 1 - f / 100) : 1;
   }
   function sumRange(start, end) {
-    var idx = state.idx, yt = 0, toon = 0;
-    if (!idx) return { yt: 0, toon: 0, total: 0 };
+    var idx = state.idx, yt = 0, toon = 0, bank = 0;
+    if (!idx) return { yt: 0, toon: 0, bank: 0, total: 0 };
     for (var d = start; d <= end; d = addDays(d, 1)) {
       if (idx.yt[d]) yt += idx.yt[d];
       var list = idx.toon[d];
       if (list) for (var i = 0; i < list.length; i++) toon += Number(list[i].a) || 0;
+      if (idx.bank[d]) bank += idx.bank[d];
     }
-    toon = Math.round(toon * toonFactor());
-    return { yt: yt, toon: toon, total: yt + toon };
+    toon = Math.round(toon * toonFactor());   // 수수료는 투네이션에만 (계좌는 그대로)
+    return { yt: yt, toon: toon, bank: bank, total: yt + toon + bank };
   }
   function periodSum(view, k) {
     var V = VIEWS[view];
@@ -1101,7 +1130,8 @@ button { cursor: pointer; }
     var ytEnd = latest < t ? latest : addDays(t, -1);
     if (ytEnd < start) return '';
     var dim = dayDiff(start, end) + 1, nYt = dayDiff(start, ytEnd) + 1, nToon = dayDiff(start, t) + 1;
-    var proj = (sumRange(start, ytEnd).yt / nYt + sumRange(start, t).toon / nToon) * dim;
+    var sofar = sumRange(start, t);
+    var proj = (sumRange(start, ytEnd).yt / nYt + (sofar.toon + sofar.bank) / nToon) * dim;
     var line1 = '이번 달 예상 마감액 약 ' + won(Math.round(proj / 1000) * 1000);
     var pKey = V.prev(key), pStart = V.start(pKey), pEnd = addDays(pStart, nYt - 1);
     if (pEnd > V.end(pKey)) pEnd = V.end(pKey);
@@ -1140,24 +1170,16 @@ button { cursor: pointer; }
     $('prev').disabled = V.end(V.prev(key)) < state.idx.first;
     $('total').querySelector('.n').textContent = plain(s.total);
 
-    var tape = $('tape'), sy = $('seg-yt'), st = $('seg-toon');
-    var ytPct = s.total > 0 ? Math.round(s.yt / s.total * 100) : 0;
-    var toonPct = s.total > 0 ? 100 - ytPct : 0;
-    tape.classList.toggle('empty', s.total === 0);
-    sy.style.flex = '0 0 calc(' + (s.total > 0 ? s.yt / s.total * 100 : 0) + '% - 1px)';
-    st.style.flex = '1 1 0';
-    sy.hidden = s.yt <= 0;
-    st.hidden = s.toon <= 0;
-    sy.classList.toggle('solo', s.toon <= 0);
-    st.classList.toggle('solo', s.yt <= 0);
-    if (s.yt > 0 && s.toon <= 0) sy.style.flex = '1 1 0';
-    tape.setAttribute('aria-label', '유튜브 ' + ytPct + '%, 투네이션 ' + toonPct + '%');
-    $('yt-pct').textContent = ytPct + '%';
-    $('toon-pct').textContent = toonPct + '%';
+    // 계좌 후원이 한 번이라도 있으면 유튜브·투네이션·계좌 세 칸, 없으면 예전처럼 두 칸(레드 vs 블루 코너)
+    var three = state.idx.hasBank;
+    $('hero').classList.toggle('three', three);
+    $('bank-corner').hidden = !three; $('bank-val').hidden = !three; $('seg-bank').hidden = !three;
+    if (three) heroThree(s); else heroTwo(s);
     $('yt-val').textContent = won(s.yt);
     var heroEnd = V.end(key) < today() ? V.end(key) : today();
     setUsd($('yt-usd'), s.yt > 0 ? ytUsdRange(V.start(key), heroEnd) : null);
     $('toon-val').textContent = won(s.toon);
+    $('bank-val').textContent = won(s.bank);
 
     // 비교 문장 (이번 달이면 예상 마감액과 지난달 같은 기간 비교)
     $('context').textContent = contextText(view, key, cur, s);
@@ -1175,6 +1197,43 @@ button { cursor: pointer; }
     if (state.settings.toonMode === 'net') lag += (lag ? ' ' : '') + '투네이션은 수수료 ' + (Number(state.settings.fee) || 0) + '%를 뺀 금액이에요.';
     $('lag').textContent = lag;
     $('lag').hidden = !lag;
+  }
+
+  function heroTwo(s) {
+    var tape = $('tape'), sy = $('seg-yt'), st = $('seg-toon');
+    var ytPct = s.total > 0 ? Math.round(s.yt / s.total * 100) : 0;
+    var toonPct = s.total > 0 ? 100 - ytPct : 0;
+    tape.classList.toggle('empty', s.total === 0);
+    sy.style.flex = '0 0 calc(' + (s.total > 0 ? s.yt / s.total * 100 : 0) + '% - 1px)';
+    st.style.flex = '1 1 0';
+    sy.hidden = s.yt <= 0;
+    st.hidden = s.toon <= 0;
+    sy.classList.toggle('solo', s.toon <= 0);
+    st.classList.toggle('solo', s.yt <= 0);
+    if (s.yt > 0 && s.toon <= 0) sy.style.flex = '1 1 0';
+    tape.setAttribute('aria-label', '유튜브 ' + ytPct + '%, 투네이션 ' + toonPct + '%');
+    $('yt-pct').textContent = ytPct + '%';
+    $('toon-pct').textContent = toonPct + '%';
+  }
+  // 유튜브·투네이션·계좌 세 칸 띠: 칸 너비는 금액 비율(사이 틈은 빼고), 퍼센트 합은 100
+  function heroThree(s) {
+    var tape = $('tape'), parts = [['yt', s.yt], ['toon', s.toon], ['bank', s.bank]];
+    tape.classList.toggle('empty', s.total === 0);
+    var pct = parts.map(function (q) { return s.total > 0 ? Math.round(q[1] / s.total * 100) : 0; });
+    if (s.total > 0) {   // 반올림 때문에 합이 100이 아니면 가장 큰 칸에서 맞춤
+      var big = 0; parts.forEach(function (q, i) { if (q[1] > parts[big][1]) big = i; });
+      pct[big] += 100 - pct[0] - pct[1] - pct[2];
+    }
+    parts.forEach(function (q) {
+      var el = $('seg-' + q[0]);
+      el.hidden = q[1] <= 0;
+      el.classList.remove('solo');
+      el.style.flex = q[1] > 0 ? q[1] + ' 1 0' : '';
+    });
+    tape.setAttribute('aria-label', '유튜브 ' + pct[0] + '%, 투네이션 ' + pct[1] + '%, 계좌 ' + pct[2] + '%');
+    $('yt-pct').textContent = pct[0] + '%';
+    $('toon-pct').textContent = pct[1] + '%';
+    $('bank-pct').textContent = pct[2] + '%';
   }
 
   function chartKeys(view, key, cur) {
@@ -1214,6 +1273,8 @@ button { cursor: pointer; }
     var sc = niceScale(max);
     var title = chartTitle(view, keys);
     $('chart-title').textContent = title;
+    $('legend-bank').hidden = !state.idx.hasBank;
+    $('legend-bank').parentNode.classList.toggle('three', state.idx.hasBank);
     var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'group', 'aria-label': title + ' 막대 차트' });
     var base = PT + PH;
     for (var v = 0; v <= sc.max + 1e-6; v += sc.step) {
@@ -1228,16 +1289,16 @@ button { cursor: pointer; }
     keys.forEach(function (k, i) {
       var s = sums[i], cx = LG + slot * (i + 0.5), x = cx - bw / 2;
       var g = svgEl('g', { 'class': 'col' + (k === key ? '' : ' dim') });
-      var hy = s.yt / sc.max * PH, ht = s.toon / sc.max * PH;
-      if (hy > 0) {
-        var ytTopRound = ht <= 0;
-        g.appendChild(svgEl('path', { 'class': 'yt', d: ytTopRound ? topRounded(x, base - hy, bw, hy, 4) : 'M' + x + ',' + base + 'V' + (base - hy) + 'H' + (x + bw) + 'V' + base + 'Z' }));
-      }
-      if (ht > 0) {
-        var gap = hy > 0 ? 2 : 0, top = base - hy - ht, h = ht - gap;
-        if (h < 1) { h = 1; }
-        g.appendChild(svgEl('path', { 'class': 'toon', d: topRounded(x, top, bw, h, 4) }));
-      }
+      var segs = [['yt', s.yt], ['toon', s.toon], ['bank', s.bank || 0]].filter(function (q) { return q[1] > 0; });
+      var cursor = base;
+      segs.forEach(function (q, j) {
+        var hh = q[1] / sc.max * PH, gap = j ? 2 : 0, top = cursor - hh, h = j ? hh - gap : hh;
+        if (h < 1) h = 1;
+        var bottom = j ? top + h : base;
+        g.appendChild(svgEl('path', { 'class': q[0], d: j === segs.length - 1 ? topRounded(x, top, bw, h, 4)
+          : 'M' + x + ',' + bottom + 'V' + top + 'H' + (x + bw) + 'V' + bottom + 'Z' }));
+        cursor = top;
+      });
       svg.appendChild(g);
       if (k === key && s.total > 0) {
         var half = compact(s.total).length * 3.8 + 2;
@@ -1258,7 +1319,7 @@ button { cursor: pointer; }
         svg.appendChild(xl);
       }
       var hit = svgEl('rect', { x: LG + slot * i, y: 0, width: slot, height: H, 'class': 'hit', tabindex: '0', role: 'button',
-        'aria-label': V.label(k) + ' 합계 ' + won(s.total) + ', 유튜브 ' + won(s.yt) + ', 투네이션 ' + won(s.toon) });
+        'aria-label': V.label(k) + ' 합계 ' + won(s.total) + ', 유튜브 ' + won(s.yt) + ', 투네이션 ' + won(s.toon) + (state.idx.hasBank ? ', 계좌 ' + won(s.bank) : '') });
       hit.addEventListener('click', function () { selectKey(k); });
       hit.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectKey(k); } });
       hit.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') showTip(e, V.label(k), s); });
@@ -1277,7 +1338,7 @@ button { cursor: pointer; }
     tip.textContent = '';
     var strong = document.createElement('strong'); strong.textContent = won(s.total); tip.appendChild(strong);
     var cap = document.createElement('div'); cap.textContent = label; cap.style.marginBottom = '4px'; tip.appendChild(cap);
-    [['유튜브', s.yt, 'var(--yt)'], ['투네이션', s.toon, 'var(--toon)']].forEach(function (r) {
+    [['유튜브', s.yt, 'var(--yt)'], ['투네이션', s.toon, 'var(--toon)']].concat(state.idx.hasBank ? [['계좌', s.bank, 'var(--bank)']] : []).forEach(function (r) {
       var row = document.createElement('div'); row.className = 'row';
       var keyEl = document.createElement('span'); keyEl.className = 'key';
       var line = document.createElement('i'); line.style.background = r[2]; keyEl.appendChild(line);
@@ -1325,6 +1386,11 @@ button { cursor: pointer; }
       var c = document.createElement('span'); c.innerHTML = '<i class="sw toon"></i>';
       c.appendChild(document.createTextNode('투네이션 ' + plain(s.toon)));
       sp.appendChild(a); sp.appendChild(c);
+      if (state.idx.hasBank) {
+        var bk = document.createElement('span'); bk.innerHTML = '<i class="sw bank"></i>';
+        bk.appendChild(document.createTextNode('계좌 ' + plain(s.bank)));
+        sp.appendChild(bk);
+      }
       b.appendChild(l); b.appendChild(t); b.appendChild(sp);
       b.addEventListener('click', function () { selectKey(k, true); });
       li.appendChild(b); ol.appendChild(li);
@@ -1337,8 +1403,11 @@ button { cursor: pointer; }
     return [V.start(key), e < t ? e : t];
   }
   function mdShort(d) { return (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)); }
-  function srcLabel(x) { return x.s === 1 ? (x.ty === '슈퍼스티커' ? '슈퍼스티커' : '슈퍼챗') : '투네이션'; }
-  function srcSwatch(s) { return '<i class="sw ' + (s === 1 ? 'yt' : 'toon') + '"></i>'; }
+  function srcLabel(x) {
+    if (x.s === 2) return '계좌' + (x.ty ? ' · ' + x.ty : '');   // 계좌 후원은 종류 칸에 메모
+    return x.s === 1 ? (x.ty === '슈퍼스티커' ? '슈퍼스티커' : '슈퍼챗') : '투네이션';
+  }
+  function srcSwatch(s) { return '<i class="sw ' + (s === 1 ? 'yt' : s === 2 ? 'bank' : 'toon') + '"></i>'; }
 
   // 한 줄: [날짜/시각] [닉네임 · 출처] [금액]
   function donationButton(x, opts) {
@@ -1346,7 +1415,9 @@ button { cursor: pointer; }
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'don-btn';
     var w = document.createElement('span'); w.className = 'w num';
-    if (opts.timeOnly) w.textContent = x.t.slice(11, 16);   // 그날 목록 창: 날짜는 제목에 있으니 시각만
+    var noTime = x.s === 2;   // 계좌 후원은 받은 날짜만 있음
+    if (opts.timeOnly) w.textContent = noTime ? '입금' : x.t.slice(11, 16);   // 그날 목록 창: 날짜는 제목에 있으니 시각만
+    else if (noTime) w.textContent = opts.withYear && x.d.slice(0, 4) !== today().slice(0, 4) ? x.d.slice(2, 4) + '/' + mdShort(x.d) : mdShort(x.d);
     else {
       w.textContent = opts.withYear && x.d.slice(0, 4) !== today().slice(0, 4) ? x.d.slice(2, 4) + '/' + mdShort(x.d) : mdShort(x.d);
       var tm = document.createElement('small'); tm.textContent = x.t.slice(11, 16); w.appendChild(tm);
@@ -1360,7 +1431,7 @@ button { cursor: pointer; }
     amt.textContent = (x.o ? '약 ' : '') + won(x.a);
     if (x.o) { var o = document.createElement('small'); o.textContent = x.o; amt.appendChild(o); }
     b.appendChild(w); b.appendChild(who); b.appendChild(amt);
-    b.setAttribute('aria-label', md(x.d) + ' ' + x.t.slice(11, 16) + ', ' + x.n + ', ' + srcLabel(x) + ' ' + won(x.a));
+    b.setAttribute('aria-label', md(x.d) + (noTime ? '' : ' ' + x.t.slice(11, 16)) + ', ' + x.n + ', ' + srcLabel(x) + ' ' + won(x.a));
     if (!opts.noOpen) b.addEventListener('click', function () { openDonor(x.k); });
     return b;
   }
@@ -1432,13 +1503,18 @@ button { cursor: pointer; }
     if (top < 0) window.scrollBy({ top: top - 8, behavior: smooth() });
   }
 
-  // 후원 명단은 출처별로 나눠 보여 줌 (0 투네이션 · 1 유튜브 슈퍼챗)
-  function donorSrc() { return state.settings.donorSrc === 1 ? 1 : 0; }
+  // 후원 명단은 출처별로 나눠 보여 줌 (0 투네이션 · 1 유튜브 슈퍼챗 · 2 계좌)
+  function donorSrc() {
+    var s = state.settings.donorSrc;
+    return s === 1 ? 1 : s === 2 && state.idx && state.idx.hasBank ? 2 : 0;
+  }
   var SRC_TEXT = [
     { don: '이 기간 후원 내역', rank: '이 기간 후원자 순위', all: '역대 후원자 순위',
       none: '이 기간에 받은 투네이션 후원이 없어요.', allNone: '아직 받은 투네이션 후원이 없어요.' },
     { don: '이 기간 슈퍼챗 내역', rank: '이 기간 슈퍼챗 순위', all: '슈퍼챗 역대 순위',
-      none: '이 기간에 받은 슈퍼챗이 없어요.', allNone: '아직 모은 슈퍼챗이 없어요.' }
+      none: '이 기간에 받은 슈퍼챗이 없어요.', allNone: '아직 모은 슈퍼챗이 없어요.' },
+    { don: '이 기간 계좌 후원 내역', rank: '이 기간 계좌 후원 순위', all: '계좌 후원 역대 순위',
+      none: '이 기간에 받은 계좌 후원이 없어요.', allNone: '아직 받은 계좌 후원이 없어요.' }
   ];
 
   function renderDonations(view, key) {
@@ -1446,6 +1522,8 @@ button { cursor: pointer; }
     $('don-src').hidden = !idx.hasDon;
     $('don-sec').hidden = !idx.hasDon;
     if (!idx.hasDon) return;
+    $('don-src').classList.toggle('three', idx.hasBank);
+    document.querySelector('#don-src [data-src="2"]').hidden = !idx.hasBank;
     document.querySelectorAll('#don-src [data-src]').forEach(function (b) {
       b.setAttribute('aria-selected', String(b.getAttribute('data-src') === String(src)));
     });
@@ -1492,7 +1570,7 @@ button { cursor: pointer; }
     var who = document.createElement('span'); who.className = 'who';
     var nm = document.createElement('span'); nm.className = 'nm num'; nm.textContent = g.list.length + '건 · ' + g.people + '명';
     var sub = document.createElement('span'); sub.className = 'src num'; sub.innerHTML = srcSwatch(src);
-    sub.appendChild(document.createTextNode(timeSpan(g)));
+    sub.appendChild(document.createTextNode(src === 2 ? '계좌 입금' : timeSpan(g)));
     who.appendChild(nm); who.appendChild(sub);
     var amt = document.createElement('span'); amt.className = 'amt num'; amt.textContent = won(g.sum);
     var ch = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1506,11 +1584,11 @@ button { cursor: pointer; }
   // 그날 후원 목록 창. 줄을 누르면 그 후원자 상세가 위에 겹쳐 열리고, 닫으면 다시 이 창
   function openDay(g, src) {
     $('day-title').textContent = md(g.d) + ' (' + DOW[parse(g.d).getUTCDay()] + ')';
-    $('day-sub').textContent = src === 1 ? '유튜브 슈퍼챗' : '투네이션 후원';
+    $('day-sub').textContent = src === 1 ? '유튜브 슈퍼챗' : src === 2 ? '계좌 후원' : '투네이션 후원';
     $('day-total').textContent = won(g.sum);
     $('day-count').textContent = g.list.length + '건';
     $('day-people').textContent = g.people + '명';
-    $('day-time').textContent = timeSpan(g);
+    $('day-time').textContent = src === 2 ? '—' : timeSpan(g);
     var key = 'day:' + src + ':' + g.d;
     delete state.pageOf[key];   // 열 때마다 1페이지부터
     var draw = function () {
@@ -2012,7 +2090,7 @@ button { cursor: pointer; }
   // 후원 명단: 투네이션 / 유튜브 슈퍼챗 나눠 보기 (고른 쪽은 기억)
   document.querySelectorAll('#don-src [data-src]').forEach(function (b) {
     b.addEventListener('click', function () {
-      state.settings.donorSrc = b.getAttribute('data-src') === '1' ? 1 : 0;
+      state.settings.donorSrc = Number(b.getAttribute('data-src')) || 0;
       save(KEY.settings, state.settings);
       state.expanded = null; state.pageOf = {};
       if (!state.data) return;
@@ -2541,6 +2619,11 @@ button { cursor: pointer; }
           don.push([d + ' 21:' + pad(Math.floor(rnd() * 60)) + ':00', 1, h, Math.round(1 + rnd() * 9) * 2000, '', 'demo:' + h, '슈퍼챗']);
         }
       }
+    }
+    var bankNames = ['든든한형님', '동네체육관장', '익명의팬'], memos = ['', '방송 잘 보고 있어요', '', '구독비'];
+    for (var bi = 0, bd = addDays(t, -118); bd <= t; bd = addDays(bd, 9), bi++) {
+      var bn = bankNames[bi % bankNames.length];
+      don.push([bd + ' 00:00:00', 2, bn, ((bi * 7) % 5 + 1) * 10000, '', 'demo:bank:' + bn, memos[bi % memos.length]]);
     }
     don.sort(function (x, y) { return x[0] < y[0] ? 1 : -1; });
     return { ok: true, demo: true, channel: '예시 채널', updatedAt: t + ' 07:02', ytLatest: latest, version: 'demo', yt: yt, toon: toon, don: don };
