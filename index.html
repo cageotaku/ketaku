@@ -290,6 +290,14 @@ button { cursor: pointer; }
   text-align: left; background: transparent; border: 0; border-radius: 10px;
 }
 .don-btn:active { background: var(--press); }
+/* 후원할 때 쓴 메시지: 닉네임 아래 줄에 전부 */
+.don-btn .msg { grid-column: 2 / -1; margin: 3px 0 1px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+/* 후원자 찾기 결과 한 사람 */
+.don-btn.person { grid-template-columns: minmax(0, 1fr) auto 14px; }
+.find-hint { margin: 2px 0 16px; font-size: 14px; line-height: 1.55; color: var(--ink-3); }
+.donor-ways { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -6px 0 20px; font-size: 13px; color: var(--ink-2); }
+.donor-ways span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.donor-ways .sw { width: 8px; height: 8px; border-radius: 2px; }
 .don-btn .w { font-size: 14px; color: var(--ink-2); line-height: 1.25; }
 .don-btn .w small { display: block; font-size: 12px; color: var(--ink-3); }
 .don-btn .who { min-width: 0; line-height: 1.3; }
@@ -555,6 +563,9 @@ button { cursor: pointer; }
       <p id="status-line" class="status-line">불러오는 중</p>
     </div>
     <div class="top-actions">
+      <button id="btn-find" class="icon-btn" type="button" aria-label="후원자 찾기" title="후원자 찾기">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg>
+      </button>
       <button id="btn-refresh" class="icon-btn" type="button" aria-label="새로고침" title="새로고침">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
       </button>
@@ -781,6 +792,22 @@ button { cursor: pointer; }
   </div>
 </div>
 
+<div id="sheet-find" class="sheet" role="dialog" aria-modal="true" aria-labelledby="find-title" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-panel">
+    <div class="sheet-top"><div class="grabber"></div><button type="button" class="sheet-x" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h2 id="find-title">후원자 찾기</h2>
+    <label class="search"><span class="sr">후원자 닉네임</span>
+      <input id="find-q" type="search" placeholder="닉네임 (투네이션·슈퍼챗·계좌 모두)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    </label>
+    <p id="find-hint" class="find-hint"></p>
+    <ul id="find-list" class="dons"></ul>
+    <nav class="pager" id="find-pager" aria-label="찾은 후원자 페이지" hidden></nav>
+    <button id="find-more" class="secondary more-btn" type="button" hidden></button>
+    <button type="button" class="primary" data-close>닫기</button>
+  </div>
+</div>
+
 <div id="sheet-day" class="sheet" role="dialog" aria-modal="true" aria-labelledby="day-title" hidden>
   <div class="sheet-backdrop" data-close></div>
   <div class="sheet-panel">
@@ -813,6 +840,7 @@ button { cursor: pointer; }
       <div><span class="k">처음 후원</span><b id="donor-first" class="num">—</b></div>
       <div><span class="k">최근 후원</span><b id="donor-last" class="num">—</b></div>
     </div>
+    <div id="donor-ways" class="donor-ways"></div>
     <h3 class="sub">후원 기록</h3>
     <ul id="donor-list" class="dons"></ul>
     <nav class="pager" id="donor-pager" aria-label="상세 내역 페이지" hidden></nav>
@@ -830,7 +858,7 @@ button { cursor: pointer; }
   /* ───────── 설정 · 저장소 ───────── */
   var CFG = window.KETAKU_CONFIG || {};
   var TZ = 'Asia/Seoul';
-  var APP_VERSION = '2.6';
+  var APP_VERSION = '2.7';
   // pin은 예전 앱이 저장하던 값(열쇠로 바꾸면 지움). token = 서버가 준 이 기기 전용 열쇠
   var KEY = { pin: 'ketaku.pin', token: 'ketaku.token', url: 'ketaku.url', cache: 'ketaku.cache', settings: 'ketaku.settings', view: 'ketaku.view', vids: 'ketaku.vids2', top: 'ketaku.top2' };
   // 2.2부터 영상 목록·TOP 5에 종류(롱폼·쇼츠)와 달러가 들어가서, 예전에 받아 둔 것은 지움
@@ -1001,10 +1029,10 @@ button { cursor: pointer; }
       (toon[t.d] = toon[t.d] || []).push(t);
       if (!first || t.d < first) first = t.d;
     });
-    // 후원 내역 [시각, 출처(0 투네이션·1 슈퍼챗·2 계좌), 닉네임, 금액, 원래 금액, 후원자, 종류(계좌는 메모)] → 최신순
+    // 후원 내역 [시각, 출처(0 투네이션·1 슈퍼챗·2 계좌), 닉네임, 금액, 원래 금액, 후원자, 종류(계좌는 메모), 메시지] → 최신순
     var dons = (data.don || []).map(function (r) {
       var n = String(r[2] === undefined || r[2] === null ? '' : r[2]) || '익명';
-      return { t: String(r[0]), d: String(r[0]).slice(0, 10), s: Number(r[1]) || 0, n: n, a: Number(r[3]) || 0, o: r[4] || '', k: r[5] || ('N:' + n), ty: String(r[6] || '') };
+      return { t: String(r[0]), d: String(r[0]).slice(0, 10), s: Number(r[1]) || 0, n: n, a: Number(r[3]) || 0, o: r[4] || '', k: r[5] || ('N:' + n), ty: String(r[6] || ''), m: String(r[7] || '') };
     }).filter(function (x) { return /^\d{4}-\d{2}-\d{2}/.test(x.t); });
     dons.sort(function (a, b) { return a.t < b.t ? 1 : a.t > b.t ? -1 : 0; });
     var donors = {};
@@ -1431,7 +1459,8 @@ button { cursor: pointer; }
     amt.textContent = (x.o ? '약 ' : '') + won(x.a);
     if (x.o) { var o = document.createElement('small'); o.textContent = x.o; amt.appendChild(o); }
     b.appendChild(w); b.appendChild(who); b.appendChild(amt);
-    b.setAttribute('aria-label', md(x.d) + (noTime ? '' : ' ' + x.t.slice(11, 16)) + ', ' + x.n + ', ' + srcLabel(x) + ' ' + won(x.a));
+    if (x.m) { var ms = document.createElement('span'); ms.className = 'msg'; ms.textContent = x.m; b.appendChild(ms); }
+    b.setAttribute('aria-label', md(x.d) + (noTime ? '' : ' ' + x.t.slice(11, 16)) + ', ' + x.n + ', ' + srcLabel(x) + ' ' + won(x.a) + (x.m ? ', 메시지: ' + x.m : ''));
     if (!opts.noOpen) b.addEventListener('click', function () { openDonor(x.k); });
     return b;
   }
@@ -1816,27 +1845,105 @@ button { cursor: pointer; }
       { pageSize: LIST_PAGE, pager: $('all-pager') });
   }
 
+  // 후원자 상세. k는 후원자 하나 또는 여러 개(후원자 찾기에서 같은 닉네임의 투네이션·슈퍼챗·계좌를 한 사람으로)
+  var SRC_NAME = ['투네이션', '슈퍼챗', '계좌'];
   function openDonor(k) {
-    var g = state.idx.donors[k];
-    if (!g) return;
-    $('donor-title').textContent = g.names[0];
+    var keys = Array.isArray(k) ? k : [k];
+    var mine = state.idx.dons.filter(function (x) { return keys.indexOf(x.k) >= 0; });   // 최신순
+    if (!mine.length) return;
+    var names = [], ways = {}, total = 0, first = mine[mine.length - 1].t, last = mine[0].t;
+    mine.forEach(function (x) {
+      if (names.indexOf(x.n) < 0) names.push(x.n);   // 첫 이름이 가장 최근 닉네임
+      var w = ways[x.s] || (ways[x.s] = { n: 0, a: 0 });
+      w.n++; w.a += x.a; total += x.a;
+    });
+    $('donor-title').textContent = names[0];
     var aka = $('donor-aka');
-    aka.hidden = g.names.length < 2;
-    aka.textContent = g.names.length > 1 ? '다른 닉네임: ' + g.names.slice(1).join(', ') : '';
-    $('donor-total').textContent = won(g.total);
-    $('donor-count').textContent = g.count + '회';
-    $('donor-first').textContent = g.first.slice(0, 10).replace(/-/g, '.');
-    $('donor-last').textContent = g.last.slice(0, 10).replace(/-/g, '.');
-    var mine = state.idx.dons.filter(function (x) { return x.k === k; });
-    delete state.pageOf['donor:' + k];   // 열 때마다 1페이지부터 (뒤에서 보던 순위 페이지는 그대로)
+    aka.hidden = names.length < 2;
+    aka.textContent = names.length > 1 ? '다른 닉네임: ' + names.slice(1).join(', ') : '';
+    $('donor-total').textContent = won(total);
+    $('donor-count').textContent = mine.length + '회';
+    $('donor-first').textContent = first.slice(0, 10).replace(/-/g, '.');
+    $('donor-last').textContent = last.slice(0, 10).replace(/-/g, '.');
+    // 방법별: ■ 투네이션 15회 · 151,000원
+    var wl = $('donor-ways');
+    wl.textContent = '';
+    [0, 1, 2].forEach(function (s) {
+      if (!ways[s]) return;
+      var sp = document.createElement('span'); sp.className = 'num'; sp.innerHTML = srcSwatch(s);
+      sp.appendChild(document.createTextNode(SRC_NAME[s] + ' ' + ways[s].n + '회 · ' + won(ways[s].a)));
+      wl.appendChild(sp);
+    });
+    var key = 'donor:' + keys.join(',');
+    delete state.pageOf[key];   // 열 때마다 1페이지부터 (뒤에서 보던 순위 페이지는 그대로)
     var draw = function () {
-      fillList($('donor-list'), $('donor-more'), mine, LIST_PAGE, 'donor:' + k, function (x) {
+      fillList($('donor-list'), $('donor-more'), mine, LIST_PAGE, key, function (x) {
         return donationButton(x, { noOpen: true, withYear: true });
       }, draw, { pageSize: LIST_PAGE, pager: $('donor-pager') });
     };
     draw();
     openSheet('sheet-donor');
   }
+
+  // 후원자 찾기: 지금·예전 닉네임으로 투네이션·슈퍼챗·계좌를 한꺼번에 찾음.
+  // 닉네임이 같으면(앞의 @·띄어쓰기·대소문자는 무시) 후원 방법이 달라도 한 사람으로 묶음
+  function normName(n) { return String(n || '').toLowerCase().replace(/^@/, '').replace(/\s+/g, ''); }
+  function people() {
+    if (state.idx.people) return state.idx.people;
+    var by = {};
+    Object.keys(state.idx.donors).forEach(function (k) {
+      var g = state.idx.donors[k], key = normName(g.names[0]);
+      var p = by[key] || (by[key] = { keys: [], names: [], total: 0, count: 0, last: '', name: '', src: {} });
+      p.keys.push(k);
+      g.names.forEach(function (n) { if (p.names.indexOf(n) < 0) p.names.push(n); });
+      p.total += g.total; p.count += g.count;
+      if (g.last > p.last) { p.last = g.last; p.name = g.names[0]; }
+      Object.keys(g.src).forEach(function (s) { p.src[s] = true; });
+    });
+    state.idx.people = Object.keys(by).map(function (k) { return by[k]; })
+      .sort(function (a, b) { return b.total - a.total || (a.last < b.last ? 1 : -1); });
+    return state.idx.people;
+  }
+  var FIND_HINT = '닉네임을 입력하면 그 사람이 투네이션·슈퍼챗·계좌로 얼마를 후원했고 어떤 메시지를 남겼는지 보여 줘요.';
+  function renderFind() {
+    if (!state.idx) return;
+    var raw = $('find-q').value.trim(), q = normName(raw);
+    var list = q ? people().filter(function (p) {
+      return p.names.some(function (n) { return normName(n).indexOf(q) >= 0; });
+    }) : [];
+    var hint = $('find-hint');
+    hint.hidden = !!(q && list.length);
+    hint.textContent = !q ? FIND_HINT : '‘' + raw + '’ 닉네임으로 후원한 사람이 없어요.';
+    fillList($('find-list'), $('find-more'), list, LIST_PAGE, 'find:' + q, function (p) { return personButton(p, q); }, renderFind,
+      { pageSize: LIST_PAGE, pager: $('find-pager') });
+  }
+  function personButton(p, q) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'don-btn person';
+    var who = document.createElement('span'); who.className = 'who';
+    var nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = p.name;
+    var sub = document.createElement('span'); sub.className = 'src num';
+    var srcs = [0, 1, 2].filter(function (s) { return p.src[s]; });
+    sub.innerHTML = srcs.map(srcSwatch).join('');
+    var old = p.names.filter(function (n) { return n !== p.name && normName(n).indexOf(q) >= 0; })[0];
+    sub.appendChild(document.createTextNode(srcs.map(function (s) { return SRC_NAME[s]; }).join('·') + ' ' + p.count + '회' + (old ? ' · 예전 닉네임 ' + old : '')));
+    who.appendChild(nm); who.appendChild(sub);
+    var amt = document.createElement('span'); amt.className = 'amt num'; amt.textContent = won(p.total);
+    var ch = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    ch.setAttribute('viewBox', '0 0 24 24'); ch.setAttribute('class', 'chev'); ch.setAttribute('aria-hidden', 'true');
+    ch.innerHTML = '<path d="M9 5l7 7-7 7"/>';
+    b.appendChild(who); b.appendChild(amt); b.appendChild(ch);
+    b.setAttribute('aria-label', p.name + ', ' + srcs.map(function (s) { return SRC_NAME[s]; }).join(', ') + ' ' + p.count + '회, ' + won(p.total) + ', 후원 기록 보기');
+    b.addEventListener('click', function () { openDonor(p.keys); });
+    return b;
+  }
+  $('btn-find').addEventListener('click', function () {
+    if (!state.idx) { toast('데이터를 불러오는 중이에요.'); return; }
+    openSheet('sheet-find');
+    renderFind();
+    $('find-q').focus();
+  });
+  $('find-q').addEventListener('input', renderFind);   // 글자를 바꿀 때마다 1페이지부터(검색어가 페이지 기억 키에 들어감)
 
   function renderEntries(view, key) {
     var V = VIEWS[view], start = V.start(key), end = V.end(key), list = [];
@@ -2141,7 +2248,7 @@ button { cursor: pointer; }
     var pr = $('page-rev'), desk = !!DESK.matches;
     if (desk === pr.classList.contains('desk')) return;
     // 투네이션 직접 기록 버튼: PC에선 위쪽 버튼 줄, 휴대폰에선 오른쪽 아래 둥근 버튼
-    if (desk) document.querySelector('.top-actions').insertBefore($('fab'), $('btn-refresh'));
+    if (desk) document.querySelector('.top-actions').insertBefore($('fab'), $('btn-find'));
     else fabHome.insertBefore($('fab'), fabNext);
     if (desk) {
       REV_COLS.forEach(function (c) {
@@ -2625,6 +2732,8 @@ button { cursor: pointer; }
       var bn = bankNames[bi % bankNames.length];
       don.push([bd + ' 00:00:00', 2, bn, ((bi * 7) % 5 + 1) * 10000, '', 'demo:bank:' + bn, memos[bi % memos.length]]);
     }
+    var demoMsgs = ['오늘도 방송 재밌어요!', '케하케하~ 블컴 화이팅', '이번 대회 승부예측 부탁해요', '퇴근길 라디오로 듣는 중', '다음 주 라이브도 기대할게요 👊'];
+    don.forEach(function (r, i) { if (r[1] !== 2 && i % 4 !== 3) r[7] = demoMsgs[i % demoMsgs.length]; });
     don.sort(function (x, y) { return x[0] < y[0] ? 1 : -1; });
     return { ok: true, demo: true, channel: '예시 채널', updatedAt: t + ' 07:02', ytLatest: latest, version: 'demo', yt: yt, toon: toon, don: don };
   }
