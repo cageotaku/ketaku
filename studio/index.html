@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="스튜디오 매물">
 <!-- 앱 화면을 고칠 때마다 이 값을 바꾼다. 휴대폰에 떠 있던 예전 화면이 이 값을 보고 새 화면으로 다시 열린다 -->
-<meta name="app-version" content="2026-11-22-4">
+<meta name="app-version" content="2026-12-09-1">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex">
 <title>스튜디오 매물</title>
@@ -63,14 +63,6 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
 .sites .off { color: var(--warn); font-weight: 500; }
 .naver { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--line); padding: 6px 6px 6px 12px; font-size: 14px; color: var(--muted); }
 .naver a { flex: none; min-height: 40px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--ink); color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
-
-/* 탭: 스튜디오 / 방 */
-.tabs { display: flex; border: 1px solid var(--ink); }
-.tab { flex: 1 1 0; min-height: 48px; border: 0; background: var(--surface); font-weight: 700; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.tab + .tab { border-left: 1px solid var(--ink); }
-.tab small { font-weight: 500; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tab[aria-selected="true"] { background: var(--ink); color: var(--bg); }
-.tab[aria-selected="true"] small { color: inherit; opacity: .8; }
 
 /* 정렬 */
 .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -171,11 +163,6 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
     <p class="stale" id="stale" hidden></p>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="찾는 매물">
-    <button class="tab" role="tab" type="button" data-tab="studio" aria-selected="true">스튜디오 <small id="countStudio"></small></button>
-    <button class="tab" role="tab" type="button" data-tab="rooms" aria-selected="false">방 <small id="countRooms"></small></button>
-  </nav>
-
   <div class="naver" id="naver" hidden>
     <span>네이버부동산은 직접 확인해야 해요</span>
     <a href="https://m.land.naver.com/" target="_blank" rel="noopener">열기</a>
@@ -250,7 +237,7 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
   var smsHref = function (p, body) { return 'sms:' + digits(p) + (IOS ? '&' : '?') + 'body=' + encodeURIComponent(body); };
   var when = function (iso) { var t = Date.parse(iso || ''); return isNaN(t) ? 0 : t; };
 
-  /* 탭마다 다른 글. 스튜디오는 집(로제트화양)에서 가는 길, 방은 가까운 지하철역을 보여 준다 */
+  /* 화면 글. 집(로제트화양)에서 가는 길을 보여 준다 */
   var TABS = {
     studio: {
       sortStore: 'studioSortV2', far: '집에서 ', route: '집에서 가는 길', near: '가까운 순',
@@ -265,27 +252,12 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
         "관리비가 '확인 필요'인 매물은 관리비를 더해도 조건 안인지",
         '건축물대장에 위반건축물 표시가 없는지, 등기부등본에 근저당이 있는지'
       ]
-    },
-    rooms: {
-      sortStore: 'roomsSortV1', far: '', route: '가까운 역', near: '역 가까운 순',
-      empty: '지금은 조건에 맞는 매물이 없습니다. 오전 9시 40분과 오후 4시 40분에 다시 찾아 올립니다.',
-      none: '아직 찾은 결과가 없어요. 첫 찾기가 끝나면 여기에 나옵니다.',
-      ask: [
-        '어떤 위반인지(무단 증축, 용도 변경, 방 쪼개기 등), 철거·원상복구 명령이나 이행강제금이 걸려 있는지',
-        '전입신고 없이 살아도 되는지, 계약서에 위반건축물(또는 전입 불가 조건)임을 적어 줄 수 있는지',
-        "'전입신고 불가' 매물은 왜 안 되는지(근린생활시설, 업무용, 전대차 등)와 집주인 동의가 있는지",
-        '전입신고를 안 하면 보증금을 지킬 권리(대항력·우선변제)가 없으니 보증금은 적을수록 안전',
-        '등기부등본에 근저당·가압류·임차권등기가 있는지',
-        '단속으로 나가야 하게 되면 보증금을 바로 돌려받는 조건을 계약서에 넣을 수 있는지',
-        '관리비에 들어가는 항목과 전기·가스·수도·난방·인터넷 중 실비로 따로 내는 것이 무엇인지, 한 달에 보통 얼마 나오는지',
-        '옥탑이면 습기, 곰팡이, 냉난방비'
-      ]
     }
   };
-  var tab = store.get('studioTabV1') === 'rooms' ? 'rooms' : 'studio';
-  var data = { studio: { meta: null, listings: [] }, rooms: { meta: null, listings: [] } };
-  var sorts = { studio: store.get('studioSortV2') || 'newest', rooms: store.get('roomsSortV1') || 'newest' };
-  var cardsBy = { studio: {}, rooms: {} };
+  var tab = 'studio';
+  var data = { studio: { meta: null, listings: [] } };
+  var sorts = { studio: store.get('studioSortV2') || 'newest' };
+  var cardsBy = { studio: {} };
   var aesKey = null, keyFromStore = false, keyChecked = false, boardText = '';
   var lastFetch = 0, loading = false, shown = [];
   var gotKey, hasKey = new Promise(function (r) { gotKey = r; });
@@ -407,7 +379,7 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
   function tidyPhotos() {
     if (!window.caches) return;
     var keep = {};
-    data.studio.listings.concat(data.rooms.listings).forEach(function (l) { (Array.isArray(l.photos) ? l.photos : []).forEach(function (id) { keep[id] = 1; }); });
+    data.studio.listings.forEach(function (l) { (Array.isArray(l.photos) ? l.photos : []).forEach(function (id) { keep[id] = 1; }); });
     caches.open(PHOTO_CACHE).then(function (c) {
       return c.keys().then(function (reqs) {
         return Promise.all(reqs.map(function (r) {
@@ -452,12 +424,6 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
 
   /* 화면 그리기 */
   function renderTabs() {
-    ['studio', 'rooms'].forEach(function (k) {
-      var b = document.querySelector('.tab[data-tab="' + k + '"]');
-      b.setAttribute('aria-selected', String(k === tab));
-      var n = data[k].listings.filter(function (l) { return l.status !== 'gone'; }).length;
-      el(k === 'studio' ? 'countStudio' : 'countRooms').textContent = data[k].meta ? n + '건' : '';
-    });
     el('sortNear').textContent = TABS[tab].near;
     el('askList').innerHTML = TABS[tab].ask.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
   }
@@ -540,7 +506,7 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
       '<p class="specs">' + esc(l.specs) + '</p>' + req +
       '<p class="agency">' + esc(l.agency) + '</p>' +
       '<div class="actions">' + acts.join('') + '</div>' +
-      '<details class="more"><summary>' + (tab === 'rooms' ? '역과 요약' : '가는 길과 요약') + (cautionList.length ? ' · 주의 ' + cautionList.length + '건' : '') + '</summary>' +
+      '<details class="more"><summary>' + '가는 길과 요약' + (cautionList.length ? ' · 주의 ' + cautionList.length + '건' : '') + '</summary>' +
       '<div class="block"><h3>' + esc(T.route) + '</h3>' + route + '</div>' +
       '<div class="block"><h3>요약</h3><p>' + esc(l.summary) + '</p>' + cautions + '</div></details>' +
       '</div></article>';
@@ -609,19 +575,8 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
 
   function show(board) {
     data.studio = { meta: board.meta || null, listings: Array.isArray(board.listings) ? board.listings : [] };
-    var r = board.rooms || {};
-    data.rooms = { meta: r.meta || null, listings: Array.isArray(r.listings) ? r.listings : [] };
     renderHead();
     render();
-  }
-
-  function switchTab(k) {
-    if (k === tab || !TABS[k]) return;
-    tab = k;
-    store.set('studioTabV1', k);
-    renderHead();
-    render();
-    window.scrollTo(0, 0);
   }
 
   /* 데이터 받기: 바뀐 것이 있을 때만 다시 그린다 */
@@ -705,8 +660,6 @@ h1 { font: 400 28px/1.15 var(--display); margin: 0; letter-spacing: .01em; }
 
   /* 누르기 */
   document.addEventListener('click', function (e) {
-    var tb = e.target.closest('.tab');
-    if (tb) { switchTab(tb.dataset.tab); return; }
     var s = e.target.closest('.sort');
     if (s) { sorts[tab] = s.dataset.sort; store.set(TABS[tab].sortStore, sorts[tab]); render(); return; }
     if (e.target.closest('#refresh')) { refresh(true); checkApp(true); return; }

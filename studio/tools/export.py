@@ -4,14 +4,11 @@
 매물 문서와 사진을 앱 코드로 암호화해 data/ 폴더에 씁니다. 공개 저장소에는 암호화된 파일만 올라갑니다.
 
   python3 export.py --code 앱코드 --listings 문서폴더 --meta status.json --photos 사진폴더 --out ../data
-                    [--rooms-listings 방문서폴더 --rooms-meta rooms.json --rooms-conditions 문구]
 
 --listings  스튜디오 매물 문서 JSON 폴더 (파일 이름이 문서 id)
 --meta      스튜디오 상태 문서 JSON
 --photos    <사진id>.jpg 파일이 있는 폴더. 이미 data/p에 있는 사진은 없어도 됩니다.
 --conditions  스튜디오 탭 맨 위에 보여 줄 조건 문구
---rooms-*   '방' 탭(위반건축물 방 찾기) 문서 폴더, 상태 문서, 조건 문구.
-            주지 않으면 지난번 board.bin에 있던 방 탭 내용과 사진을 그대로 둡니다.
 """
 import argparse
 import json
@@ -61,9 +58,6 @@ def main():
     ap.add_argument("--photos", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--conditions", default="")
-    ap.add_argument("--rooms-listings", default="")
-    ap.add_argument("--rooms-meta", default="")
-    ap.add_argument("--rooms-conditions", default="")
     args = ap.parse_args()
     if len(clean_code(args.code)) < 12:
         sys.exit("앱 코드가 없습니다")
@@ -86,23 +80,8 @@ def main():
     if not listings:
         sys.exit("매물 문서가 없습니다")
 
-    rooms = None
-    if args.rooms_meta and pathlib.Path(args.rooms_meta).exists():
-        rooms_meta = json.loads(pathlib.Path(args.rooms_meta).read_text(encoding="utf-8"))
-        if args.rooms_conditions:
-            rooms_meta["conditions"] = args.rooms_conditions
-        room_docs = load_docs(args.rooms_listings) if args.rooms_listings and pathlib.Path(args.rooms_listings).exists() else []
-        rooms = {"meta": rooms_meta, "listings": room_docs}
-        fresh_rooms = True
-    elif old and isinstance(old.get("rooms"), dict):
-        # 이번에 방 탭 문서를 못 읽었으면 지난번 내용을 그대로 둔다
-        rooms = old["rooms"]
-        fresh_rooms = False
-    else:
-        fresh_rooms = False
-
     added, resized, missing, wanted = 0, 0, [], set()
-    sets = [listings] + ([rooms["listings"]] if rooms else [])
+    sets = [listings]
     for docs in sets:
         for doc in docs:
             kept = []
@@ -140,8 +119,6 @@ def main():
     if args.conditions:
         meta["conditions"] = args.conditions
     payload = {"meta": meta, "listings": listings}
-    if rooms:
-        payload["rooms"] = rooms
     board = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     # 내용이 그대로면 다시 쓰지 않는다. 다시 쓰면 암호문이 매번 달라져 바뀐 것 없이 커밋이 생긴다.
     same = old is not None and json.dumps(old, ensure_ascii=False).encode("utf-8") == board
@@ -151,8 +128,7 @@ def main():
     check = json.loads(unseal(key, target.read_bytes()))
     if check["meta"].get("runId") != meta.get("runId"):
         sys.exit("암호화 확인 실패")
-    n_rooms = len(rooms["listings"]) if rooms else 0
-    print(f"스튜디오 매물 {len(listings)}건, 방 매물 {n_rooms}건{'' if fresh_rooms or not rooms else '(지난번 내용 유지)'}, 사진 {len(wanted)}장 (새로 {added}, 줄여 바꿈 {resized}, 삭제 {removed}, 없음 {len(missing)})")
+    print(f"스튜디오 매물 {len(listings)}건, 사진 {len(wanted)}장 (새로 {added}, 줄여 바꿈 {resized}, 삭제 {removed}, 없음 {len(missing)})")
     if same and not added and not removed and not resized:
         print("변경 없음")
     for pid in missing:
